@@ -79,3 +79,35 @@ This is the bigger design question. Right now you have `LightspeedCustomerReposi
 Moving imports to a queue, encrypting tokens, adding webhooks or scheduled incremental sync, and removing the `logSample` PII logging matter more with several POS connections per merchant, because you'll have many more concurrent imports and refreshes.
 
 Do you plan to support other POS providers beyond Lightspeed soon? If so, I'd do the adapter and normalized-model refactor now rather than later. If you tell me which providers, I can sketch the interface and the normalized schema.
+
+
+**Neither you nor the Australian store pays any extra fee to connect via OAuth or read transactions and customers.** Because your app only performs read operations and does not process payments, both platforms treat this as a standard data integration with **$0 in API or connection fees**.
+
+The only money required is whatever the Australian merchant already pays to run their POS software—and that differs significantly between Square and Lightspeed.
+
+---
+
+Cost Breakdown for an Australian Store (Read-Only Connection)
+
+|Cost Item|Square Australia|Lightspeed Australia|
+|---|---|---|
+|**Fee to connect to your app**|**$0 AUD**|**$0 AUD**|
+|**Per-read / API sync fees**|**$0 AUD**|**$0 AUD**|
+|**Developer production access fee**|**$0 AUD** (instant self-serve)|**$0 AUD** (requires partner/app approval)|
+|**Minimum POS plan the store needs**|**$0 AUD/mo** ([Square Free POS](https://squareup.com/au/en/point-of-sale/pricing) includes full API/OAuth access)|**$40 – $229+ AUD/mo** depending on product & tier|
+|**Card processing rates** _(already paid by store)_|**1.6%** in-person / **2.2%** online|**~1.5% – 2.6%** in-person (varies by contract)|
+
+---
+
+What You & the Australian Store Should Watch Out For
+
+1. **Square Works on Every Australian Account.** Even if an Australian merchant is on Square's $0/month free plan, they can click "Connect" in your app, authorize via OAuth, and let you pull their full transaction and customer history immediately.
+2. **Lightspeed Plan Restrictions.** While [Lightspeed Australia](https://www.lightspeedhq.com/au/pos/retail/) charges $0 for the API connection itself, the merchant must have an active paid POS subscription (such as Hospitality starting around $40 AUD/mo or Retail X-Series Core around $229 AUD/mo). On certain entry-level or legacy Lightspeed plans, third-party API integrations are locked unless the merchant upgrades to a mid-tier plan (like Core or Plus).
+3. **Different Lightspeed Systems in Australia.** Australian merchants typically run either **Lightspeed Retail (X-Series)** (formerly Vend, which originated in NZ/AU and is very common in Australia) or **Lightspeed Hospitality (O-Series / K-Series)** (formerly Kounta). Make sure you build against the API matching your target merchants' POS product, as their OAuth endpoints and data schemas are completely separate.
+4. **No Write = No Transaction Fees.** Because your app is read-only, you never trigger Square's 1% external Orders API fee or payment gateway fees.
+
+If you want, I can help you with:
+
+- **Checking which Lightspeed API (X-Series vs. O-Series)** fits the Australian stores you are targeting
+- **Listing the exact read-only OAuth scopes** needed for both platforms so merchants see minimal permission prompts
+- **Planning how to sync historical transactions** cleanly without hitting rate limits
