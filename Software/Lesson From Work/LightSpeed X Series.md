@@ -1,3 +1,653 @@
+#### LightSpeedOauthUrl - Connecting OAuth
+It saves temporary Oauth State. It is saved in state. Like this
+```js
+{
+	state: "", // hashed
+	userId: "",
+	expires: 10 min
+}
+```
+When the lightspeed url is gotten by frontend then It redirect the frontend to that lightspeed url. Merchant see the ConsentUI and hit approve the lightspeed redirect the browser to `handleCallback` in our code. After handleCallback is success, it redirect the browser to the our app. 
+
+Here only the state is the key that help us know which user does the request belongs to when the callback is hit from redirect. 
+#### Lightspeed Callback
+In our code Callback is the rest controller which has function called `handleCallback`. Lightspeed sends the state to our app. Thus our app know which user is calling this request. 
+it looks up the state, deletes it so it works only once, exchanges the code for tokens, saves the integration, registers webhooks, and starts the import in the background.
+#### SyncLightspeed.
+#### DisconnectLigthspeed
+
+
+
+#### For Import 
+Yes. `LightspeedImportState` is the bookmark that tracks how far the import got for each resource.
+
+## The state row
+
+There is one row per **integration + resource**, so each connected store gets two rows: `customers` and `sales`. Fields (guessed from the code):
+
+```js
+{
+  integrationId, resource: "customers" | "sales",
+  version: 0,          // the cursor: "I've imported everything up to here"
+  importedCount: 0,    // running total of records
+  paymentCount: 0,     // running total of payments (sales only)
+  status: "running" | "completed" | "failed",
+  errorCode, completedAt
+}
+```
+
+Lightspeed gives every record a `version` number that only goes up when the record changes. Asking for `after=120` means "give me everything that changed since version 120".
+
+## Who starts it
+
+- `handleCallback` calls `startInBackground`, so nobody waits on it.
+- `syncLightspeed` calls `importIntegration`, and the request waits.
+
+Both end up in `run`.
+
+## `run`: the outer wrapper
+
+1. Reloads the integration with its tokens. It checks `connectedAt` still matches, so a reconnect mid-import doesn't mix old and new connections.
+2. Sets `syncStatus = SYNCING`.
+3. On manual sync, re-registers webhooks.
+4. Runs `importResource("customers")`, then `importResource("sales")`. Customers go first so sales can refer to them.
+5. On success, `syncStatus = COMPLETED` and `lastSyncedAt = now`.
+6. On failure, `syncStatus = FAILED` with an `errorCode` (`INITIAL_IMPORT_FAILED` or `SYNC_FAILED`). If the connection is already in `ERROR` (e.g. a revoked token), that error code is kept.
+
+## `importResource`: the loop
+
+1. **Get or create the state row.** The first time, it's created with `version: 0`. Later runs find the existing one.
+2. **Mark it `running`** and clear any old error.
+3. **Loop:**
+    - Fetch a page: `GET /api/2.0/{resource}?after={version}&page_size=200`.
+    - If the page is empty, we're done.
+    - Check every record has a valid numeric `version`.
+    - Save each record with `persistRecord`.
+    - **Only then** move the cursor to the page's max version and save it to the state row, along with the counts.
+4. **At the end:** mark the row `completed`. If anything threw, mark it `failed` and rethrow.
+
+The order matters. If the server crashes after saving 150 of 200 records, the cursor has not moved yet. The next run re-fetches the same page and saves it again. That is safe because the writes are guarded upserts: a record is only overwritten if the incoming one is the same or newer, and missing ones are created. So you get no duplicates and no lost data, at the cost of occasionally doing some work twice.
+
+## `persistRecord`: saving one record
+
+1. Validate it has an `id` and a `version` or `updated_at`.
+2. Build the document: `rawData` (the full original payload), mapped fields, and the `fieldsNotSaved` coverage report.
+3. Try a guarded update, which only matches if the stored version is older or equal. If nothing matches, check whether the record exists. If not, create it. If two writers race and hit a duplicate-key error, retry as an update.
+4. **Customers:** after saving, sync into your unified merchant-customer records.
+5. **Sales:** the whole save runs in a Mongo transaction. The payments embedded in the sale are upserted into `LightspeedPayment` in the same transaction, so there are no API calls for payments.
+
+## Protection against running twice
+
+- `running` map: if the same integration is already importing, a second caller gets the same promise instead of starting another run.
+- `serialize`: queues work by key. Imports are queued per integration, and individual record writes per record ID. This also means a webhook and the import can't write the same sale at the same moment.
+- These are in-memory, so they only protect a single server process. Across multiple servers, the guarded writes keep the data correct, but two servers could do duplicate work.
+
+## One-line picture
+
+```
+run → customers: [fetch page → save records → move cursor] × N → completed
+    → sales:     [fetch page → save records+payments → move cursor] × N → completed
+    → syncStatus COMPLETED
+```
+
+A manual sync is the same loop, but it starts from the saved cursor, so it only fetches what changed.
+
+
+# Lightspeed Integration: The Whole Flow
+
+This module connects a merchant's Lightspeed Retail (X-Series) store to your app. It pulls their **customers, sales, and payments** into your Mongo DB and keeps them updated in real time.
+
+There are 4 phases: **Connect → Initial Import → Live Updates (webhooks) → Manual Sync / Disconnect.**
+
+
+
+### Step 2: Lightspeed redirects back → `GET /lightspeed/callback` → `handleCallback`
+
+This is a public endpoint (the browser hits it, not a logged-in API call), so **the `state` is the only proof of who this is**.
+
+1. Prepares a frontend redirect URL (your portal's integrations page) with `?lightspeed=error` by default. It's built from config, never from the callback's params, so nobody can make it an open redirect.
+    
+2. **`consumeState`**: validates that state is 64 hex chars, hashes it, and looks it up in DB. `consume` is one-use: it's found-and-deleted. If missing/expired/reused → error. Returns the merchant's `userId`.
+    
+3. Validates `code` and `domain_prefix` (the merchant's Lightspeed store subdomain, regex-checked so it can't be abused to hit another host), and that there's no `error` param.
+    
+4. Calls `assertCanConnect` again, this time with the store's domain prefix.
+    
+5. **Exchanges the code for tokens**: POSTs to `https://{domainPrefix}.retail.lightspeed.app/api/1.0/token` with the code, client ID and secret. Redirects are disabled and there's a 10s timeout.
+    
+6. Validates the response has `access_token`, `refresh_token`, and a `domain_prefix` matching the one it started with.
+    
+7. Computes token expiry from `expires` (absolute) or `expires_in` (relative).
+    
+8. **Saves to DB (`PosIntegration`)** via `posIntegrationService.connect`:
+    
+    - `accountIdentifier` = `{prefix}.retail.lightspeed.app`
+    - `accessToken`, `refreshToken`, `tokenExpiresAt`, `scope`
+    - `status = CONNECTED`, `syncStatus = SYNCING`, `connectedAt = now`, `deletedAt = null`
+    - clears any old `errorCode`
+    
+    (Tokens are `select: false` in the schema, so normal queries don't return them. That's why the code manually re-attaches them to the in-memory object afterwards.)
+    
+9. **Registers webhooks** with Lightspeed (see Phase 3). If that fails, it's only logged; the connection stays valid.
+    
+10. **Kicks off the initial import in the background** (not awaited), since it can be huge.
+    
+11. Redirects the browser to your frontend with `?lightspeed=success` (or `error` if anything above threw).
+    
+
+---
+
+## Phase 2: Initial Import (`LightspeedImportService.run`)
+
+Runs in the background right after connecting, and also on manual sync.
+
+**Guards against double-running:**
+
+- `running` map: if the same integration is already importing, the second caller just gets the same promise.
+- `serialize`: queues work per key so two things never write the same thing concurrently. Imports are serialized per integration.
+- Note these are _in-memory, per-process_. Correctness across multiple servers relies on DB checkpoints and upserts being replay-safe.
+
+**Flow of `run`:**
+
+1. Re-loads the integration (with tokens) and verifies it's the same "generation" (`connectedAt` matches, so a reconnect during import doesn't mix old and new).
+2. Sets `syncStatus = SYNCING`.
+3. If it's a manual sync, re-ensures webhooks are registered.
+4. **Imports customers, then sales** (`importResource`).
+5. On success: `syncStatus = COMPLETED`, `lastSyncedAt = now`, clears `errorCode`.
+6. On failure: `syncStatus = FAILED`, `errorCode = INITIAL_IMPORT_FAILED` (or `SYNC_FAILED` for manual). If the connection is already in `ERROR` status (e.g. revoked token), it keeps that error code and just marks the sync as failed.
+
+### `importResource`: the pagination loop
+
+Uses **`LightspeedImportState`**, one row per (integration, resource), as a **checkpoint**:
+
+- `version` (the cursor), `importedCount`, `paymentCount`, `status` (running/completed/failed), `errorCode`.
+
+Loop:
+
+1. Reads the saved `version` (starts at 0; resumes from where it left off on later runs).
+2. Fetches a page: `GET /api/2.0/{customers|sales}?after={version}&page_size=200`.
+3. Validates every record has a `version` number. Lightspeed API 2.0 uses a monotonically increasing version number per record as the cursor.
+4. For each record, calls **`persistRecord`** (serialized per record ID).
+5. Sets cursor `after = page.maxVersion`, and **only then** saves it to `LightspeedImportState` (increments counts).
+6. Repeats until an empty page → marks resource `completed`.
+
+**Key safety property:** the cursor only advances after the whole page is saved. If it crashes midway, the next run replays that page, and that's safe because writes are idempotent/guarded (below).
+
+### `persistRecord`: saving one customer or sale
+
+This is the core "write" logic, used by both import and webhooks.
+
+1. **Validates** it has an ID and either a numeric `version` or an `updated_at` date (needed for ordering).
+2. **Staleness guard**: it only overwrites an existing row if the incoming record is **same or newer** (by `version`, or `lightspeedUpdatedAt` as a fallback). This prevents an old webhook arriving late from overwriting newer data. If the incoming data is stale, `accepted = false` and nothing is written.
+3. Builds the fields to save:
+    - `rawData`: the **entire original Lightspeed payload**, untouched
+    - `isAllFieldSaved` / `fieldsNotSaved`: coverage report of provider keys your code doesn't map yet (for spotting unmapped fields)
+    - **mapped fields**: camelCase columns (e.g. `first_name` → `firstName`, `total_price` → `totalPrice`), with amounts kept as strings and dates parsed to UTC Dates
+4. Tries **update (guarded)** → if no match, check whether the record exists → if not, **create**; handles race conditions where two writers insert simultaneously (duplicate key error → retry as update).
+5. **For customers**: after saving to `LightspeedCustomer`, calls `merchantCustomerSync.sync(...)`, which pushes it into your app's own merchant customer records (the "unified" customer table across POS providers).
+6. **For sales**: the whole thing runs in a **Mongo transaction** so sale + payments are saved atomically. If it hits a duplicate-key abort, it retries once.
+7. **Payments** (sales only): payments come **embedded inside the sale payload**, so no extra API call. Each is upserted into `LightspeedPayment` with `merchantId`, `saleExternalId`, `customerExternalId` (taken from the parent sale), `rawData`, and mapped fields like `amount`, `paymentDate`, `paymentTypeId`.
+
+### What lands in the DB, summarized
+
+|Collection|Contents|
+|---|---|
+|`PosIntegration`|The connection: tokens, status, sync status, store domain|
+|`LightspeedOAuthState`|Temporary CSRF states (10 min)|
+|`LightspeedCustomer`|Customers, mapped fields + `rawData`|
+|`LightspeedSale`|Sales with line items, totals, etc. + `rawData`|
+|`LightspeedPayment`|Payments split out of sales|
+|`LightspeedImportState`|Per-resource cursor/progress|
+|Merchant customers (other module)|Unified customer records synced from Lightspeed customers|
+
+---
+
+## Phase 3: Live Updates (Webhooks)
+
+### Registration: `ensureWebhooks`
+
+For both `sale.update` and `customer.update`, it POSTs to Lightspeed `webhooks` (API version `2026-10`) with a callback URL:
+
+```
+{BACKEND_URL}/lightspeed/webhooks/{integrationId}/{event}?key={secretKey}
+```
+
+- `BACKEND_URL` must be HTTPS with no credentials/query.
+- `key` = HMAC of `integrationId + event` using your Lightspeed secret. It binds the URL to that specific merchant and event.
+- A `409 Conflict` (already exists) is treated as success, so it's safe to call repeatedly.
+
+### Receiving: `POST /lightspeed/webhooks/:integrationId/:event` → `handleWebhook`
+
+Verification happens first (the endpoint is public):
+
+1. Secret must be configured; `integrationId` must be a 24-hex ObjectId; event must be one of the two supported.
+2. **URL key check**: recomputes the expected key and compares it (timing-safe). This stops a validly signed body from being replayed against a different merchant or event.
+3. **Signature check**: parses the `x-signature` header (`algorithm=HMAC-SHA256, signature=...`), computes HMAC-SHA256 of the **raw body** with your secret, and compares it (timing-safe). That's why the controller needs `rawBody`.
+4. Any failure → 401.
+
+Then processing:
+
+1. Body is form-encoded with a single `payload` field containing JSON. Parse it and verify it has an `id`.
+2. Look up the integration; if it isn't `CONNECTED`, **silently ignore** (return OK).
+3. **`applyWebhook`**:
+    - **Normalizes** the payload: webhook payloads use API 1.0 naming that differs from 2.0 (e.g. `register_sale_products` → `line_items`, `sex` → `gender`, `physical_address1` → `physical_address_1`). It also flattens nested `totals` (sales) / `contact` (customers) into root fields.
+    - Calls the same **`persistRecord`**, so the same staleness guard, upsert, payments handling, and customer sync apply.
+    - Webhook payloads may lack some fields, so it uses `presentFields`, which only overwrites fields _actually present_ in the payload. This avoids wiping existing data with nulls.
+    - Serialized per record ID so two webhooks for the same sale don't race.
+
+Returns 204 to Lightspeed.
+
+---
+
+## Phase 4: Maintenance
+
+### Token refresh (inside `LightspeedApiClient.request`)
+
+Every API call goes through `request`, which:
+
+- Refreshes the token proactively if it expires within 60s.
+- On a `401`, refreshes once and retries.
+- On `429` / `5xx`, retries up to 4 times with exponential backoff (honoring `Retry-After`, capped at 60s).
+- On network errors, retries with backoff.
+- Refreshes are deduplicated (`refreshing` map) so concurrent calls share one refresh.
+- If refresh returns 400/401 (token revoked), it sets `PosIntegration.status = ERROR` and `errorCode = TOKEN_REFRESH_FAILED`. The merchant would need to reconnect.
+- The DB update on refresh is guarded (same `refreshToken`, same `connectedAt`), so a stale refresh can't clobber a reconnect.
+
+### Manual sync: `syncLightspeed` mutation
+
+Finds the merchant's `CONNECTED` integration → runs `importIntegration(integration, sync=true)` and **awaits** it (unlike the initial import). It re-registers webhooks and re-runs the import from the saved cursors, so it only fetches records changed since last time.
+
+### Disconnect: `disconnectLightspeed` mutation
+
+Sets `status = DISCONNECTED` for their CONNECTED/ERROR Lightspeed integrations, and **deletes tokens, expiry, errorCode, and syncStatus**. It does _not_ delete the imported customers/sales. It also doesn't call Lightspeed to remove the webhooks, but incoming webhooks are ignored afterwards because the integration is no longer `CONNECTED`.
+
+---
+
+## The `PosIntegration` indexes (why they exist)
+
+- `(merchantId, provider, externalAccountId)` unique: the same store can't be attached twice to one merchant.
+- `one_active_pos_store_per_merchant_provider`: **one active (CONNECTED or ERROR, not deleted) integration per merchant per provider**. That's why an `ERROR` connection blocks a new one until disconnected.
+- The Square-specific indexes are for a different provider and don't affect Lightspeed.
+
+---
+
+## Whole flow in one picture
+
+```
+Merchant clicks Connect
+   → GraphQL lightspeedInstallUrl
+       saves hashed state (10 min) → returns Lightspeed URL
+   → Merchant approves on Lightspeed
+   → GET /lightspeed/callback
+       consume state → exchange code for tokens
+       save PosIntegration (CONNECTED, SYNCING)
+       register webhooks (sale.update, customer.update)
+       start background import ───────────────┐
+       redirect to frontend ?lightspeed=success│
+                                               ▼
+                   customers (paged by version) → LightspeedCustomer → MerchantCustomer sync
+                   sales     (paged by version) → LightspeedSale + LightspeedPayment (transaction)
+                   checkpoint after each page in LightspeedImportState
+                   → syncStatus COMPLETED
+
+Later, in real time:
+   Lightspeed → POST /webhooks/:id/:event
+       verify URL key + HMAC signature → parse → normalize
+       persistRecord (only if newer) → customer/sale/payment updated
+
+Anytime: syncLightspeed (re-run import from cursors) / disconnectLightspeed (wipe tokens, status DISCONNECTED)
+```
+
+---
+
+## Things worth noticing
+
+- **Idempotency everywhere**: replays are safe (version-guarded upserts), which lets the code retry freely.
+- **`rawData` always kept**: nothing from Lightspeed is lost even if you haven't mapped it yet; `fieldsNotSaved` tells you what's unmapped.
+- **Money is stored as strings** in Lightspeed's own units (no ×100 conversion).
+- **In-memory locks** (`running`, `pending`, `refreshing`) only protect a single server process. In a multi-instance deployment, two instances could import the same integration at once. The guarded writes keep this safe, but it can cause duplicate work.
+- **Plaintext tokens**: the `refreshToken` encryption setter is commented out in the schema, and `accessToken` has none, so both are currently stored unencrypted.
+- **Docs mismatch**: the OAuth state schema comment says it stores `businessId` when present, but the service code shown stores `user.userId`.
+- **Webhooks aren't removed on disconnect**, so Lightspeed keeps calling you and you just ignore them.
+
+If you want, I can zoom into any one part (e.g. the staleness/ordering logic or the webhook normalization) in more detail.
+Small correction first: when the user clicks approve, Lightspeed doesn't call `handleWebhook`. It redirects the browser to `GET /lightspeed/callback`, which runs `handleCallback`. That's the step that uses the saved state.
+
+**`handleCallback` does:**
+
+1. Looks up the state (hashed) in DB and deletes it. This proves who the user is.
+2. Exchanges the `code` for access and refresh tokens.
+3. Saves the `PosIntegration` row (CONNECTED, SYNCING) with the tokens.
+4. Registers webhooks with Lightspeed (`sale.update`, `customer.update`).
+5. Starts the initial import in the background.
+6. Redirects the browser back to your frontend with `?lightspeed=success`.
+
+**`handleWebhook` runs later**, only when something changes in Lightspeed (a sale or customer is updated). It:
+
+1. Verifies the URL key and HMAC signature.
+2. Parses and normalizes the payload.
+3. Saves it to the DB, only if it's newer than what you have.
+
+
+**Nothing stops after `handleCallback`.** It calls `startInBackground`, which runs the same import function (`importIntegration` → `run` → `importResource`) without waiting for it. The browser gets redirected while the import keeps running on the server.
+
+**The cursor is saved.** It lives in `LightspeedImportState`, one row per integration and resource (customers, sales). The key field is `version`, which starts at 0. After every page of 200 records is saved, `version` is updated to that page's max version. When the import finishes, the row is marked `completed` and keeps its last `version`.
+
+**`syncLightspeed` runs the same import function**, but the request waits for it to finish:
+
+1. Finds the merchant's `CONNECTED` integration (an `ERROR` one fails with "not connected").
+2. Re-registers the webhooks, in case any went missing.
+3. For customers, then sales, it reads the saved `version` and asks Lightspeed only for records newer than it (`after=version`).
+4. Saves each record (only if newer than what's in DB), and updates the cursor after each page.
+5. Sets `syncStatus = COMPLETED` and `lastSyncedAt`.
+
+So sync is **incremental**: it fetches only what changed since the last import. It also acts as a **resume** if the first import crashed midway, since it continues from the last saved page instead of starting over. It's also a safety net for any webhooks you missed.
+
+**Yes, the request ends at the redirect.** Inside `handleCallback`, the token exchange, saving `PosIntegration`, and webhook registration are all awaited. The import is not awaited, so it keeps running on the server after the browser has been redirected. The frontend can't tell the import is still going, except through `syncStatus` (`SYNCING` → `COMPLETED` / `FAILED`), which it would need to poll.
+
+**Should the cursor exist? Yes.** Without it, every sync re-downloads all customers and sales. For a store with hundreds of thousands of sales, that's slow, hits rate limits, and re-writes data that hasn't changed. It also gives you crash-resume for free. Keep it.
+
+**Your deletion case depends on which side the deletion happened.**
+
+**1. A sale was deleted in Lightspeed.**
+
+- Lightspeed (API 2.0) usually doesn't hard-delete sales. It marks them with `deleted_at` and bumps their `version`, so they show up in the next `after=version` fetch like any other update.
+- Your code saves that as `lightspeedDeletedAt` but **does not remove the row**. So the sale stays in your DB, flagged. This is a guess from the mapped fields, but it matches how the code is written.
+- Fix: make sure your queries and reports exclude `lightspeedDeletedAt != null`. The same applies to payments, which have `lightspeedDeletedAt` too.
+
+**2. You deleted sales from your own DB and want them back.**
+
+- A normal sync won't bring them back, because the cursor is already past their versions.
+- Fix: reset the cursor, i.e. set `version = 0` in `LightspeedImportState` for that integration and resource, then run `syncLightspeed`. The replay is safe because writes are guarded upserts. It re-fetches everything and recreates the missing rows. Existing ones are rewritten with the same data.
+
+**Better way:** don't edit the DB by hand. Add a "full resync" option, such as `syncLightspeed(fullResync: true)` or a separate admin mutation, that:
+
+- resets the cursor (to 0, or to a chosen version if you only need recent data),
+- then runs the normal import.
+
+Also avoid hard-deleting rows in your own DB. Soft-delete them, or filter at query time, so the cursor and your data never get out of step.
+
+Current implementation: merchant authorizes Lightspeed, Nimbus imports customers/sales/payments, then webhooks keep customer and sale snapshots updated.
+Solid foundation, but not fully production-hardened or optimal for large imports/multiple API instances.
+Important distinction: Lightspeed data imported successfully does not currently mean those sales appear in Nimbus unified transactions. Customer projection exists; equivalent transaction projection was not found.
+Merchant clicks Connect
+
+Browser opens Lightspeed
+  Merchant authorizes access
+        |
+        v
+GET /lightspeed/callback
+  Consume OAuth state
+  Exchange authorization code for tokens
+  Save/update POS integration
+  Register customer + sale webhooks
+  Start import in API process
+        |
+        +--> Redirect frontend: lightspeed=success
+        |
+        v
+Import customers, then sales
+  Save customer snapshots
+  Project merchant customers
+  Save sales + embedded payments
+  Save checkpoint after each page
+        |
+        v
+Integration syncStatus = COMPLETED
+
+Later updates:
+  Lightspeed webhook --> Verify --> Update local records
+
+Recovery / catch-up:
+  syncLightspeed --> Resume from saved version cursors
+
+Disconnect:
+  Mark local connection DISCONNECTED; remove tokens
+1. lightspeedInstallUrl
+Goal: create secure authorization URL tied to authenticated merchant.
+Trigger: authenticated GraphQL query:
+query {
+  lightspeedInstallUrl
+}
+What happens:
+2. Checks merchant’s existing Lightspeed connections.
+3. Reads client ID, redirect URI, configured scopes.
+4. Generates cryptographically random OAuth state.
+5. Stores SHA-256 hash of state, merchant ID, expiry.
+6. Returns Lightspeed authorization URL, ensuring webhooks scope included.
+Database changes:
+Creates one LightspeedOAuthState document:
+{
+  stateHash: "<sha256 hash>",
+  userId: merchantId,
+  expiresAt: nowPlus10Minutes
+}
+Does not create integration, exchange tokens, or import anything yet.
+State expires after 10 minutes. MongoDB TTL cleans expired records eventually; callback independently checks expiry.
+Nuance: initial connection check does not outright reject already-connected merchants. Same-store reconnect allowed; different-store conflict checked once callback provides store identity.
+Source: lightspeed.service.ts:55 (apps/web-api/src/modules/lightspeed/lightspeed.service.ts#L55)
+7. Merchant Authorizes In Lightspeed
+Goal: merchant grants Nimbus requested access.
+Browser navigates to returned URL. Lightspeed handles authorization and redirects browser to:
+GET /lightspeed/callback
+  ?code=...
+  &state=...
+  &domain_prefix=...
+Database changes during external authorization: none in Nimbus.
+8. OAuth Callback
+Goal: turn authorization grant into persisted merchant connection.
+What happens:
+ 9. Validates state format.
+ 10. Hashes state and atomically finds/deletes matching unexpired state document.
+ 11. Uses state document to identify merchant.
+ 12. Validates authorization code and store domain prefix.
+ 13. Prevents connecting different store while merchant already has active/error Lightspeed connection.
+ 14. Calls Lightspeed token endpoint.
+ 15. Validates returned access token, refresh token, and matching domain prefix.
+ 16. Creates or updates PosIntegration.
+ 17. Attempts webhook registration.
+18. Starts background import.
+19. Redirects frontend with lightspeed=success or lightspeed=error.
+Database changes:
+Deletes consumed OAuth state.
+Upserts integration identified by:
+{
+  merchantId,
+  provider: LIGHTSPEED,
+  externalAccountId: domainPrefix
+}
+Stores approximately:
+{
+  accountIdentifier: "<store>.retail.lightspeed.app",
+  accessToken,
+  refreshToken,
+  tokenExpiresAt, // when supplied
+  scope,          // when supplied
+  status: CONNECTED,
+  syncStatus: SYNCING,
+  connectedAt: now,
+  deletedAt: null
+}
+Clears previous errorCode.
+Important behavior:
+- State single-use, including when later token exchange fails. User must restart installation after failed callback.
+- Frontend success means connection saved, not import completed.
+- Webhook registration failure logged but does not fail connection.
+- Reconnecting same account reuses existing integration and saved import checkpoints.
+Source: lightspeed.service.ts:90 (apps/web-api/src/modules/lightspeed/lightspeed.service.ts#L90)
+4. Webhook Registration
+Goal: receive future changes without repeatedly downloading everything.
+Registers:
+Event	Purpose
+customer.update	Refresh customer and merchant-customer projection
+sale.update	Refresh sale and embedded payment records
+Callback URL:
+POST /lightspeed/webhooks/<integrationId>/<event>?key=<derived-secret-key>
+Registration uses Lightspeed API version 2026-10; customer/sale imports use API 2.0.
+Database changes: no dedicated webhook subscription record stored locally.
+HTTP 409 treated as already registered.
+Tradeoff: registering before import reduces gap where changes could otherwise be missed. Ordering guards help handle webhook/import overlap.
+Source: lightspeed-api.client.ts:99 (apps/web-api/src/modules/lightspeed/lightspeed-api.client.ts#L99)
+5. Initial Import
+Goal: populate existing Lightspeed customer and sale history.
+Runs asynchronously inside current API process:
+Import customers completely
+        |
+        v
+Import sales completely
+        |
+        v
+Mark integration completed
+Each resource uses version-based pagination:
+GET /api/2.0/customers?after=<savedVersion>&page_size=200
+GET /api/2.0/sales?after=<savedVersion>&page_size=200
+First import starts at version 0.
+Database checkpoint:
+One lightspeed_import_states document per integration/resource:
+{
+  integrationId,
+  resource: "customers" | "sales",
+  version: 0,
+  importedCount: 0,
+  paymentCount: 0,
+  status: "running"
+}
+For each page:
+6. Fetch up to 200 records.
+7. Validate records and version cursor.
+8. Persist records sequentially.
+9. Persist associated payments for sales.
+10. Only after entire page succeeds, advance saved cursor.
+11. Increment processing counters.
+12. Continue until empty page.
+Failure recovery: failed page replayed on next sync. Already-written records protected by identities and ordering checks.
+Counters represent records processed, not guaranteed unique customer/sale/payment totals.
+Source: lightspeed-import.service.ts:492 (apps/web-api/src/modules/lightspeed/lightspeed-import.service.ts#L492), :565 (apps/web-api/src/modules/lightspeed/lightspeed-import.service.ts#L565)
+Customer Writes
+Each customer creates/updates:
+lightspeed_customers
+        |
+        v
+poscustomers
+        |
+        v
+merchantcustomers
+        |
+        v
+Optional link to existing Nimbus customer
+Record	Role
+lightspeed_customers	Provider-specific snapshot, mapped fields, original payload
+poscustomers	Shared POS-customer mirror
+merchantcustomers	Canonical merchant-facing customer, potentially combined across sources
+Existing Nimbus customer	Linked through email/phone identity when unambiguous
+Does not create Nimbus login accounts for every imported customer.
+Conflicting identity matches flagged instead of blindly merged. Lightspeed WALKIN customer mirrored but excluded from canonical merchant-customer projection.
+Source: lightspeed-import.service.ts:413 (apps/web-api/src/modules/lightspeed/lightspeed-import.service.ts#L413), merchant-customer-sync.service.ts:33 (apps/web-api/src/modules/pos-integration/merchant-customer-sync.service.ts#L33)
+Sale And Payment Writes
+Lightspeed sale
+        |
+        +--> lightspeed_sales
+        |
+        +--> embedded payments --> lightspeed_payments
+- Sale identity: (integrationId, externalId).
+- Payment identity: (integrationId, externalId).
+- Payments extracted from sale response; no separate payment API request.
+- Sale and associated payment writes share MongoDB transaction.
+- Monetary fields stored as decimal strings, without multiplying by 100.
+- Original payloads retained alongside mapped fields.
+- Older incoming versions/timestamps rejected.
+- Missing fields preserved rather than automatically cleared, supporting partial webhooks.
+Boundary: no unified Nimbus transaction or separate receipt record created by this import path.
+Source: lightspeed-import.service.ts:284 (apps/web-api/src/modules/lightspeed/lightspeed-import.service.ts#L284), :677 (apps/web-api/src/modules/lightspeed/lightspeed-import.service.ts#L677)
+Completion And Failure
+Outcome	Integration changes
+Success	syncStatus=COMPLETED, lastSyncedAt=now, clear errorCode
+Import failure	syncStatus=FAILED, import/sync error code
+Refresh rejected with 400/401	status=ERROR, errorCode=TOKEN_REFRESH_FAILED
+Resource checkpoints separately become completed or failed.
+Connection status and sync status separate intentionally: valid connection can have failed import.
+6. Incoming Webhooks
+Goal: apply changes after connection/import.
+What happens:
+7. Validate integration ID and supported event.
+8. Verify URL key bound to integration/event.
+9. Verify HMAC-SHA256 signature against raw request body.
+10. Parse form-encoded JSON payload.
+11. Find connected integration.
+12. Normalize webhook aliases into import field names.
+13. Apply ordering-guarded database writes.
+14. Run customer projection or sale/payment persistence.
+15. Return HTTP 204 after processing finishes.
+Database changes: customer chain or sale/payment records, depending on event.
+Does not advance import checkpoint or update lastSyncedAt. That timestamp describes successful import/catch-up, not latest webhook.
+Disconnected integrations ignored after signature verification.
+Source: lightspeed.service.ts:336 (apps/web-api/src/modules/lightspeed/lightspeed.service.ts#L336), lightspeed-import.service.ts:201 (apps/web-api/src/modules/lightspeed/lightspeed-import.service.ts#L201)
+16. Manual syncLightspeed
+Goal: catch up since last saved resource cursors, including missed webhooks.
+mutation {
+  syncLightspeed {
+    message
+  }
+}
+What happens:
+17. Finds authenticated merchant’s connected integration with credentials.
+18. Ensures webhooks registered.
+19. Imports customers, then sales, from saved cursors.
+20. Updates checkpoints and integration status.
+Not full re-import from zero. Existing completed checkpoints still checked for newer records.
+Unlike initial import, mutation waits for entire sync to finish. Large catch-up can outlive HTTP/proxy timeout even while backend keeps working.
+Source: lightspeed.service.ts:255 (apps/web-api/src/modules/lightspeed/lightspeed.service.ts#L255)
+21. Token Refresh
+Goal: continue API access without merchant reconnecting whenever access token expires.
+Refresh occurs:
+- Before request when token expires within 60 seconds.
+- After first 401, followed by retry.
+Database changes: access token, refresh token if rotated, token expiry. Rejected refresh can mark integration ERROR.
+Regular API requests retry network errors, 429, and server errors with bounded backoff. Refresh request itself lacks equivalent retry loop.
+Source: lightspeed-api.client.ts:137 (apps/web-api/src/modules/lightspeed/lightspeed-api.client.ts#L137), :236 (apps/web-api/src/modules/lightspeed/lightspeed-api.client.ts#L236)
+9. Disconnect
+Goal: disable Nimbus-side connection.
+mutation {
+  disconnectLightspeed {
+    message
+  }
+}
+Database changes:
+- Sets status=DISCONNECTED.
+- Removes access token, refresh token, expiry, error code, sync status.
+Does not:
+- Revoke provider authorization.
+- Delete Lightspeed webhook subscriptions.
+- Delete imported customers, sales, payments, or checkpoints.
+- Unlink merchant customers.
+- Immediately cancel already-running import.
+Source: lightspeed.service.ts:304 (apps/web-api/src/modules/lightspeed/lightspeed.service.ts#L304)
+Is It Optimal?
+Good design choices already present:
+- Hashed, expiring, atomically consumed OAuth state.
+- Validated provider domains and signed webhook bodies.
+- Incremental cursors instead of repeated full downloads.
+- Checkpoint only after page persistence.
+- Unique provider identities plus stale-update protection.
+- Transactional sale/payment writes.
+- Separate connection and sync statuses.
+- Customer identity conflicts handled explicitly.
+Main gaps, ordered by practical priority:
+Priority	Issue
+High	Tokens stored as plain strings; select:false only hides default query results
+High	Initial import is in-memory background promise
+High when horizontally scaled	Import locks, webhook serialization, token-refresh deduplication are process-local Maps
+High if mobile transaction delivery is expected	No Lightspeed-to-unified-transaction projection found
+Medium	Webhook registration failure swallowed during callback
+Medium	Manual sync blocks request; webhook processing also inline
+Medium	Disconnect does not cancel in-flight import
+Medium	Records persisted sequentially, with substantial per-customer projection work
+Lower	Payment payload duplicated in sale, rawData, and rawSalePayment
+Additional correctness point: payment documents only upserted. Payment missing from later sale payload is not removed or tombstoned automatically. Whether that is wrong depends on Lightspeed’s full-snapshot versus partial-event contract; verify before changing.
+Bottom line: keep existing separation between OAuth service, API client, importer, and repositories. Biggest improvements are durable execution, multi-instance coordination, token protection, and completing downstream transaction projection, not wholesale rewrite.
+Review based on static code inspection. No live Lightspeed calls, database checks, or code changes performed.
+▣  Plan · GPT-6.1 Sol · 3m 0s
+
 the goal is to connect to retailer account. Can I get permission to access Bibek's Lightspeed retailer account ? One OAuth connection authorizes Nimbus to access the retailer account. The official API even provides a `GET /retailer` endpoint to retrieve the retailer entity after authorization.
 
 Your developer account

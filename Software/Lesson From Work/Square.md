@@ -1,3 +1,175 @@
+# How your Square integration works
+
+Think of it as four stories: **connect**, **sync**, **stay fresh**, and **disconnect**. Everything in the code serves one of these.
+
+## The big picture
+
+Your app is a platform where **merchants** link their Square account. Once linked, you pull their customers, orders, and payments into your own MongoDB, then keep them updated through webhooks.
+
+```
+Merchant ──(GraphQL)──> Resolver ──> SquareService ──> Square API
+                                          │
+Square ──(webhook POST)──> Controller ────┘
+                                          │
+                                          └──> MongoDB (integration, customers, orders, payments)
+```
+
+- **Resolver** is the front door for your frontend (GraphQL).
+- **Controller** is the front door for Square itself (webhooks only).
+- **Service** is the brain. Both doors lead to it.
+- **Module** just wires these pieces together.
+
+## 1. Connecting (OAuth)
+
+OAuth lets the merchant grant you access without giving you their password. It takes two steps.
+
+**Step A, `squareAuthUrl`:** Your backend builds a Square authorization link. It includes your app ID, the permissions you want (read customers, orders, payments, merchant profile), and a random **state** value. You store only the _hash_ of that state in `SquareOAuthState`, tied to the user, with a 10-minute expiry. The frontend redirects the merchant to that link.
+
+**Step B, `connectSquare`:** The merchant approves on Square's site and gets sent back to your redirect URL with a `code` and your `state`. The frontend passes both to your backend, which then:
+
+1. Checks the state is valid, unused, and belongs to this user. `consume` deletes it, so it works exactly once. This blocks CSRF attacks, where someone tricks a merchant into linking the wrong account.
+2. Exchanges the `code` for an **access token** and **refresh token**.
+3. Checks that this Square account isn't already connected to a _different_ tenant, since webhooks need an unambiguous owner.
+4. Fetches the merchant's business name for display.
+5. Saves the integration with status `CONNECTED` and sync status `SYNCING`.
+6. Kicks off the first sync in the background (`void this.startSync`) and returns immediately, so the merchant doesn't wait.
+
+The `SquareOAuthState` schema's TTL index (`expireAfterSeconds: 0` on `expiresAt`) makes MongoDB auto-delete expired states.
+
+## 2. Syncing (the "all at once" flow)
+
+`sync` is the one that matters for you. It pulls everything:
+
+1. Mark integration `SYNCING`.
+2. Fetch the merchant's **locations**.
+3. Pull **all customers** (paginated, 100 at a time, following cursors).
+4. Pull **orders**, in batches of up to 10 locations (Square's limit).
+5. Pull **payments** (with `begin_time` from 1970 so you get full history, not just the last year).
+6. Each record is **upserted** (insert or update by Square ID) into its collection.
+7. Mark `COMPLETED` with `lastSyncedAt`, and clear any old error code. If anything throws, mark `FAILED` and set an error code.
+
+Safeguards:
+
+- **Deduplication:** `syncs` is a map keyed by integration. If a sync is already running, a second request joins the existing one instead of starting another.
+- **Generation key:** The key includes `connectedAt`, so if a merchant disconnects and reconnects, an old in-flight sync can't write into the new connection.
+- **BigInt parsing:** Square uses int64 values that JavaScript numbers can't hold safely, so the custom JSON parser preserves them and they're stored as strings.
+- **`rawData`:** Every record stores the full original Square payload, plus mapped fields. `fieldCoverage` tracks which Square fields you haven't explicitly mapped yet.
+
+## 3. Staying fresh
+
+**Token refresh:** Square access tokens expire. Before each API call, `access` checks whether the token expires within 5 minutes. If so, it refreshes using the refresh token. Concurrent callers share one refresh via the `refreshes` map. Without that, two parallel refreshes could invalidate each other.
+
+**Error detection:** If Square returns 401/403 or codes like `ACCESS_TOKEN_REVOKED`, the integration is flagged `ERROR` so the merchant knows to reconnect.
+
+**Webhooks:** After the initial sync, Square pushes events (`customer.created`, `order.updated`, `payment.updated`, etc.) to your controller. The service:
+
+1. Verifies the **HMAC signature** using your webhook key, your URL, and the raw body. This proves the request really came from Square. It's why the raw body is needed rather than a parsed one.
+2. Maps the event type to a resource.
+3. Finds which integration owns that Square `merchant_id`.
+4. Upserts the changed record. For orders, it re-fetches the full order from Square, since the webhook only carries a summary.
+
+The controller's `GET` returning `{}` is just so Square (or you) can check the endpoint is alive.
+
+## 4. Disconnecting
+
+`disconnectSquare` revokes the tokens at Square (so they're dead everywhere), then marks your integration `DISCONNECTED` and wipes tokens. If the integration was already in `ERROR` state, revocation failure is tolerated, since the tokens were probably already invalid and the merchant shouldn't be stuck.
+
+## The integration's lifecycle
+
+|Status|Meaning|
+|---|---|
+|`CONNECTED`|Working normally|
+|`ERROR`|Auth broke; merchant must reconnect|
+|`DISCONNECTED`|Intentionally removed|
+
+Alongside that, `syncStatus` runs `SYNCING → COMPLETED` or `FAILED`.
+
+## Things worth knowing
+
+- **It's pointed at the sandbox** (`connect.squareupsandbox.com`). Production needs `connect.squareup.com`.
+
+- **Every merchant-facing method** first checks the user has the `MERCHANT` role.
+- **Reads** (`squareCustomers`, etc.) only query your own database, never Square live. Data is only as fresh as the last sync or webhook.
+
+
+Yes, the first sync is triggered at the end of `connectSquare`.
+
+Right after saving the integration, it runs `void this.startSync(integration)`. The `void` means it's fire-and-forget: the backend responds "connected" immediately, and the sync (locations, then customers, orders, payments) runs in the background.
+
+After that, data stays current in three ways:
+
+1. **Webhooks**: when Square sends `customer.updated`, `order.created`, `payment.updated`, etc., only that one record is upserted. This is the normal way data stays fresh.
+2. **Manual sync**: the `syncSquare` mutation runs the full sync again. A "Sync now" button in your frontend would call this.
+3. **Nothing automatic or scheduled**: there is no cron job. If a webhook is missed, the data stays stale until someone triggers a manual sync.
+
+So the full sync happens on connect and on demand, while webhooks handle everything in between.
+
+No problem, my previous answer already covered `syncSquare`, so nothing changes there. A quick recap of just that mutation:
+
+**What it does:** the frontend calls `syncSquare`, the backend finds the merchant's `CONNECTED` integration, and runs the full sync (locations, then customers, orders, payments). It waits for the sync to finish before responding "synced".
+
+**Sync states during it:**
+
+- Starts: `SYNCING`
+- Success: `COMPLETED` and `lastSyncedAt` updated
+- Failure: `FAILED` and `errorCode = SQUARE_SYNC_FAILED`, and the request throws an error to the frontend
+
+**Two things to watch:**
+
+- If a sync is already running (for example the initial one after connecting), `syncSquare` joins it instead of starting a second, so clicking the button repeatedly is safe.
+- Because it waits for the whole sync, the request can be slow for merchants with lots of data. If you hit timeouts, change it to fire-and-forget like `connectSquare` does (`void this.startSync(...)`) and let the frontend poll `syncStatus`.
+
+One more catch: it only works for `CONNECTED` integrations. If the integration is in `ERROR` (auth broke), `syncSquare` fails with "not connected" and the merchant has to reconnect via OAuth first.
+
+I can't see the Lightspeed code, only Square, so I'm assuming you mean Lightspeed already does incremental sync (fetching only what changed since the last run). If so, the Square integration should probably follow the same pattern so both providers behave consistently.
+
+Here's how it would map onto Square:
+
+- **Payments:** the easiest change. `begin_time` is already in the request, so set it to the last sync time instead of 1970.
+- **Orders:** the search request accepts a filter on `updated_at`, so you pass the last sync time as the start of the range.
+- **Customers:** the list endpoint has no "changed since" option, so you switch to Square's customer _search_ endpoint, which supports an `updated_at` filter.
+
+A few details to get right:
+
+- **Save the start time, not the end time.** Record the time when the sync _begins_ and store that as the next checkpoint. Otherwise anything that changes while the sync is running gets missed.
+- **Overlap a little.** Subtract a few minutes when you use the checkpoint. Upserts make duplicates harmless.
+- **Keep a full resync.** If `lastSyncedAt` is empty (first connect) or the merchant clicks "resync everything", do the full fetch as now.
+- **Deletes are still not handled**, so incremental sync doesn't fix that.
+
+If you paste the Lightspeed sync code, I can show you exactly how its approach would translate to Square.
+
+
+Yes, your understanding is right.
+
+**The flow:**
+
+1. Frontend calls `squareAuthUrl` and gets back a Square link.
+2. Frontend redirects the merchant to that link, and Square shows its consent screen.
+3. The merchant clicks "Allow", and Square redirects the browser to your `SQUARE_REDIRECT_URL` with `?code=...&state=...`.
+4. That page (on your frontend) reads `code` and `state` from the URL and calls `connectSquare(code, state)`.
+
+**What happens inside `connectSquare`, in order:**
+
+1. Verifies the `state` (one-time, belongs to this user)
+2. Exchanges the `code` for access and refresh tokens
+3. Checks the Square account isn't already linked to another tenant
+4. Fetches the business name
+5. Saves the integration as `CONNECTED` with `syncStatus = SYNCING`
+6. Starts the initial sync in the background (customers, orders, payments)
+7. Responds "connected" right away
+
+So the initial sync starts automatically after `connectSquare` succeeds, without the frontend doing anything extra.
+
+**One thing to double-check:** `SQUARE_REDIRECT_URL` must be a **frontend page** (not a backend endpoint), and it must exactly match the redirect URL registered in your Square app dashboard. If it points to the backend, `connectSquare` would never be called, because it's a GraphQL mutation that needs the logged-in user's auth.
+
+After step 7 the frontend can show "connected" and poll the integration's `syncStatus` to display a spinner until it becomes `COMPLETED`.
+
+## Mental model in one sentence
+
+_Merchant authorizes via OAuth → you store tokens → one big sync fills your database → webhooks keep it current → tokens auto-refresh → disconnect revokes everything._
+
+If you want, I can draw a sequence diagram of the OAuth flow or the webhook path.
+
 Yes. What you're describing is Square's **OAuth flow**: your Nimbus users click "Connect Square" in settings, approve access on Square's site, and your backend gets a token to pull their data. Here's the overall shape.
 
 ## 1. Set up your Square app
