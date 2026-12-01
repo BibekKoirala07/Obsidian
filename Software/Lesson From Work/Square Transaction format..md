@@ -234,13 +234,128 @@ const squareOrder = {
   }
 };
 
+
+const order = {
+  id: "ORDER_ID", // YES: Unique Square order ID.
+
+  location_id: "LOCATION_ID", // YES: Seller's Square location.
+
+  reference_id: "YOUR_REFERENCE_ID", // OPTIONAL: Your system's order ID.
+
+  source: {
+    name: "Square POS" // CONDITIONAL: Latest application/source that modified the order.
+  },
+
+  customer_id: "CUSTOMER_ID", // OPTIONAL: Associated Square customer ID. Beta.
+
+  line_items: [
+    {
+      uid: "LINE_ITEM_UID", // CONDITIONAL: Unique identifier for this line item.
+      name: "Coffee", // YES: Product name.
+      quantity: "2", // YES: Quantity as a string.
+      catalog_object_id: "ITEM_VARIATION_ID", // CONDITIONAL: Catalog item variation ID.
+      catalog_version: 123456789, // CONDITIONAL: Catalog version used.
+      variation_name: "Large", // CONDITIONAL: Variation name.
+      note: "Extra hot", // OPTIONAL: Item-specific note.
+
+      base_price_money: {
+        amount: 500, // CONDITIONAL: Original unit price in smallest currency unit.
+        currency: "USD" // CONDITIONAL: Currency code.
+      },
+
+      modifiers: [], // CONDITIONAL: Selected modifiers/add-ons.
+
+      applied_taxes: [], // CONDITIONAL: Taxes applied to this item.
+      applied_discounts: [], // CONDITIONAL: Discounts applied to this item.
+
+      total_money: {
+        amount: 1000, // CONDITIONAL: Total line item amount.
+        currency: "USD"
+      }
+    }
+  ],
+
+  taxes: [], // CONDITIONAL: Taxes applied to the order.
+
+  discounts: [], // CONDITIONAL: Order-level or line-item discounts.
+
+  service_charges: [], // CONDITIONAL: Additional service charges.
+
+  fulfillments: [
+    {
+      uid: "FULFILLMENT_UID", // CONDITIONAL: Fulfillment identifier.
+      type: "PICKUP", // CONDITIONAL: PICKUP, DELIVERY, SHIPMENT, etc.
+      state: "PROPOSED", // CONDITIONAL: Fulfillment status.
+      pickup_details: {} // CONDITIONAL: Pickup-specific information.
+    }
+  ],
+
+  returns: [], // CONDITIONAL: Returned items and related information. Beta.
+
+  return_amounts: {}, // CONDITIONAL: Aggregated returned amounts. Beta.
+
+  net_amounts: {}, // CONDITIONAL: Net amounts after returns. Beta.
+
+  rounding_adjustment: {}, // CONDITIONAL: Cash rounding adjustment. Beta.
+
+  tenders: [], // CONDITIONAL: Payment tenders associated with this order. Beta.
+  refunds: [], // CONDITIONAL: Refunds associated with this order.
+
+  metadata: {}, // OPTIONAL: Your custom key-value data. Beta.
+
+  created_at: "2026-12-01T10:00:00Z", // YES: Creation timestamp.
+
+  updated_at: "2026-12-01T10:05:00Z", // CONDITIONAL: Last update timestamp.
+
+  closed_at: "2026-12-01T10:05:00Z", // CONDITIONAL: When order reached a terminal state.
+
+  state: "COMPLETED", // YES: OPEN, COMPLETED, CANCELED.
+
+  version: 1, // CONDITIONAL: Version number; API-created orders.
+
+  total_money: {
+    amount: 1000, // YES: Total order amount.
+    currency: "USD"
+  },
+
+  total_tax_money: {
+    amount: 0, // YES: Total tax amount.
+    currency: "USD"
+  },
+
+  total_discount_money: {
+    amount: 0, // YES: Total discount amount.
+    currency: "USD"
+  },
+
+  total_tip_money: {
+    amount: 0, // YES: Total tip amount.
+    currency: "USD"
+  },
+
+  total_service_charge_money: {
+    amount: 0, // YES: Total service charge amount.
+    currency: "USD"
+  },
+
+  ticket_name: "Table 5", // OPTIONAL: Short order identifier. Beta.
+
+  pricing_options: {}, // CONDITIONAL: Pricing calculation options.
+
+  rewards: [], // CONDITIONAL: Rewards applied to this order. Beta.
+
+  net_amount_due_money: {
+    amount: 0, // CONDITIONAL: Remaining amount due after payments.
+    currency: "USD"
+  }
+};
+
 ```
 
 ## Payment
 ```js
 
 const squarePayment = {
-  id: "cr9NF95KndQlOmXrzy3pqITFlRFZY",
   created_at: "2026-11-09T08:30:08.264Z",
   // Changes may occur after authorization, capture, or refund.
   updated_at: "2026-11-09T08:30:09.312Z",
@@ -455,6 +570,245 @@ const squarePayment = {
   // Nimbus: Preserve if needed; don't parse its contents.
   version_token:
     "sDwhN94GH1j44ySL2w6S66xeEFjUzvwXiTIxEnGDmlP6o"
+};
+
+
+
+const payment = {
+  id: "cr9NF95KndQlOmXrzy3pqITFlRFZY", // YES: Unique Square payment ID.
+  created_at: "2026-12-01T10:05:00Z", // YES: Payment creation timestamp.
+  updated_at: "2026-12-01T10:05:00Z", // YES: Last payment update timestamp.
+  amount_money: {
+    amount: 1000, // YES: Payment amount, excluding tip.
+    currency: "USD"
+  },
+  tip_money: {
+    amount: 0, // CONDITIONAL: Tip amount.
+    currency: "USD"
+  },
+  total_money: {
+    amount: 1000, // YES: Payment amount including tip.
+    currency: "USD"
+  },
+  app_fee_money: {
+    amount: 0, // OPTIONAL: Application's processing/platform fee.
+    currency: "USD"
+  },
+  source_type: "CARD", // YES: CARD, CASH, BANK_ACCOUNT, WALLET, EXTERNAL, etc.
+  card_details: {
+    status: "CAPTURED", // CONDITIONAL: Card payment status.
+    card: {
+      card_brand: "VISA", // CONDITIONAL: Visa, Mastercard, etc.
+      last_4: "1234", // CONDITIONAL: Last four digits.
+      exp_month: 12, // CONDITIONAL: Expiration month.
+      exp_year: 2028, // CONDITIONAL: Expiration year.
+      card_type: "CREDIT", // CONDITIONAL: Credit/debit/prepaid.
+      fingerprint: "CARD_FINGERPRINT", // CONDITIONAL: Card identifier.
+      cardholder_name: "John Doe", // CONDITIONAL: Cardholder name.
+      customer_id: "CUSTOMER_ID", // CONDITIONAL: Associated customer.
+      merchant_id: "MERCHANT_ID", // CONDITIONAL: Card's merchant ID.
+      enabled: true, // CONDITIONAL: Whether card is enabled.
+      card_co_brand: "VISA" // CONDITIONAL: Co-brand information.
+    },
+    entry_method: "CHIP", // CONDITIONAL: How card information was entered.
+    cvv_status: "CVV_ACCEPTED", // CONDITIONAL: CVV verification result.
+    avs_status: "AVS_ACCEPTED", // CONDITIONAL: Address verification result.
+    statement_description: "COFFEE SHOP", // CONDITIONAL: Card statement description.
+    auth_result_code: "AUTH_CODE", // CONDITIONAL: Authorization result code.
+    application_identifier: "A0000000031010", // CONDITIONAL: EMV application identifier.
+    application_name: "VISA CREDIT", // CONDITIONAL: EMV application name.
+    verification_method: "SIGNATURE", // CONDITIONAL: Card verification method.
+    verification_results: "SUCCESS" // CONDITIONAL: Card verification result.
+  },
+  cash_details: {}, // CONDITIONAL: Populated for CASH payments.
+  bank_account_details: {}, // CONDITIONAL: Populated for BANK_ACCOUNT payments.
+  electronic_money_details: {}, // CONDITIONAL: Populated for supported electronic money.
+  external_details: {}, // CONDITIONAL: Populated for EXTERNAL payments.
+  wallet_details: {}, // CONDITIONAL: Populated for WALLET payments.
+  buy_now_pay_later_details: {}, // CONDITIONAL: Populated for BNPL payments.
+  square_account_details: {}, // CONDITIONAL: Populated for SQUARE_ACCOUNT payments.
+  location_id: "LOCATION_ID", // YES: Square location associated with payment.
+  order_id: "ORDER_ID", // CONDITIONAL: Associated Square order ID.
+  reference_id: "YOUR_REFERENCE_ID", // OPTIONAL: Your system's reference ID.
+  customer_id: "CUSTOMER_ID", // CONDITIONAL: Associated customer ID.
+  employee_id: "EMPLOYEE_ID", // OPTIONAL: Deprecated. Use team_member_id.
+  team_member_id: "TEAM_MEMBER_ID", // OPTIONAL: Employee/team member who took payment.
+  refund_ids: [], // YES: IDs of refunds associated with payment.
+  risk_evaluation: {}, // CONDITIONAL: Risk assessment. Beta.
+  terminal_checkout_id: "TERMINAL_CHECKOUT_ID", // CONDITIONAL: Associated Terminal checkout. Beta.
+
+  buyer_email_address: "john@example.com", // OPTIONAL: Buyer's email.
+
+  billing_address: {}, // OPTIONAL: Buyer's billing address.
+
+  shipping_address: {}, // OPTIONAL: Buyer's shipping address.
+
+  note: "Coffee purchase", // OPTIONAL: Payment note.
+
+  statement_description_identifier: "COFFEE", // CONDITIONAL: Extra card statement identifier.
+
+  capabilities: [
+    "EDIT_AMOUNT_UP",
+    "EDIT_AMOUNT_DOWN"
+  ], // CONDITIONAL: Actions allowed on this payment.
+
+  receipt_number: "1234", // CONDITIONAL: Receipt number; absent for canceled payments.
+
+  receipt_url: "https://squareup.com/receipt/...", // CONDITIONAL: Populated for COMPLETED payments.
+
+  device_details: {}, // CONDITIONAL: Device that accepted the payment.
+
+  application_details: {} // CONDITIONAL: Application that processed the payment.
+};
+
+
+const paymentDetails = {
+  // CASH
+  cash_details: {
+    buyer_supplied_money: {
+      amount: 2000, // CONDITIONAL: Amount physically supplied by buyer.
+      currency: "USD" // CONDITIONAL: Currency supplied.
+    },
+    change_back_money: {
+      amount: 1000, // CONDITIONAL: Change returned to buyer.
+      currency: "USD" // CONDITIONAL: Currency of change.
+    }
+  },
+
+  // BANK ACCOUNT
+  bank_account_details: {
+    bank_name: "Chase Bank", // CONDITIONAL: Name of buyer's bank.
+    transfer_type: "ACH", // CONDITIONAL: ACH or UNKNOWN.
+    account_ownership_type: "INDIVIDUAL", // CONDITIONAL: INDIVIDUAL, COMPANY, ACCOUNT_TYPE_UNKNOWN.
+    fingerprint: "BANK_FINGERPRINT", // CONDITIONAL: Unique bank account identifier.
+    country: "US", // CONDITIONAL: Bank account country.
+    statement_description: "COFFEE PURCHASE", // CONDITIONAL: Description sent to bank.
+
+    ach_details: {
+      routing_number: "123456789", // CONDITIONAL: Bank routing number.
+      account_number_suffix: "1234", // CONDITIONAL: Last digits of account number.
+      account_type: "CHECKING" // CONDITIONAL: CHECKING, SAVINGS, UNKNOWN.
+    },
+
+    errors: [] // CONDITIONAL: Errors encountered during payment.
+  },
+
+  // ELECTRONIC MONEY (BETA)
+  electronic_money_details: {
+    felica_details: {
+      // CONDITIONAL: FeliCa-specific payment details.
+    }
+  },
+
+  // EXTERNAL PAYMENT
+  external_details: {
+    type: "CHECK", // YES: CHECK, BANK_TRANSFER, OTHER_GIFT_CARD, CRYPTO, SQUARE_CASH, SOCIAL, EXTERNAL, EMONEY, CARD, STORED_BALANCE, FOOD_VOUCHER, OTHER.
+    source: "External Payment Provider", // YES: Description of external payment source.
+    source_id: "EXTERNAL_SOURCE_ID", // OPTIONAL: ID of originating external payment.
+    source_fee_money: {
+      amount: 100, // OPTIONAL: Fee charged by external source.
+      currency: "USD"
+    }
+  },
+
+  // DIGITAL WALLET
+  wallet_details: {
+    status: "CAPTURED", // CONDITIONAL: AUTHORIZED, CAPTURED, VOIDED, FAILED.
+    brand: "CASH_APP", // CONDITIONAL: CASH_APP, PAYPAY, ALIPAY, RAKUTEN_PAY, AU_PAY, D_BARAI, MERPAY, WECHAT_PAY, LIGHTNING, UNKNOWN.
+
+    cash_app_details: {
+      buyer_full_name: "John Doe", // CONDITIONAL: Cash App account holder's name.
+      buyer_country_code: "US", // CONDITIONAL: Account holder's country.
+      buyer_cashtag: "$johndoe" // CONDITIONAL: Cash App username.
+    },
+
+    lightning_details: {
+      payment_url: "https://example.com/invoice" // CONDITIONAL: Lightning payment invoice URL.
+    },
+
+    errors: [] // CONDITIONAL: Wallet payment errors.
+  },
+
+  // BUY NOW PAY LATER
+  buy_now_pay_later_details: {
+    // The object represents BNPL payment details.
+    // For Afterpay, Square exposes the following detail:
+    afterpay_details: {
+      email_address: "john@example.com" // CONDITIONAL: Buyer's Afterpay account email.
+    }
+  },
+
+  // SQUARE ACCOUNT
+  square_account_details: {
+    payment_source_token: "PAYMENT_SOURCE_TOKEN" // CONDITIONAL: Unique payment source token.
+  }
+};
+
+
+```
+## Customers
+```js
+const customer = {
+  id: "CUSTOMER_ID", // YES: Unique Square customer ID.
+  created_at: "2026-12-01T10:00:00Z", // YES: Customer creation timestamp.
+
+  updated_at: "2026-12-01T10:05:00Z", // YES: Last update timestamp.
+
+  given_name: "John", // OPTIONAL: Customer's first name.
+
+  family_name: "Doe", // OPTIONAL: Customer's last name.
+
+  nickname: "Johnny", // OPTIONAL: Customer's nickname.
+
+  company_name: "ABC Company", // OPTIONAL: Associated business name.
+
+  email_address: "john@example.com", // OPTIONAL: Customer's email address.
+
+  address: {
+    address_line_1: "123 Main Street", // CONDITIONAL: Primary street address.
+    address_line_2: "Apartment 4", // OPTIONAL: Additional address.
+    address_line_3: "Building B", // OPTIONAL: Further address information.
+    locality: "New York", // OPTIONAL: City or locality.
+    sublocality: "Manhattan", // OPTIONAL: District or sublocality.
+    sublocality_2: "Midtown", // OPTIONAL: Additional sublocality.
+    sublocality_3: "West Side", // OPTIONAL: Additional sublocality.
+    administrative_district_level_1: "NY", // OPTIONAL: State/province.
+    administrative_district_level_2: "New York County", // OPTIONAL: County or district.
+    administrative_district_level_3: "District 1", // OPTIONAL: Further administrative area.
+    postal_code: "10001", // OPTIONAL: ZIP/postal code.
+    country: "US", // OPTIONAL: ISO 3166-1 country code.
+    first_name: "John", // OPTIONAL: Address recipient's first name.
+    last_name: "Doe" // OPTIONAL: Address recipient's last name.
+  },
+
+  phone_number: "+12125554240", // OPTIONAL: Customer's phone number.
+
+  birthday: "1998-09-21", // OPTIONAL: Customer's birthday (YYYY-MM-DD).
+
+  reference_id: "YOUR_CUSTOMER_REFERENCE", // OPTIONAL: Your system's customer ID.
+
+  note: "Regular customer", // OPTIONAL: Custom note.
+
+  preferences: {
+    email_unsubscribed: false // YES: Whether customer opted out of marketing emails.
+  },
+
+  creation_source: "THIRD_PARTY", // YES: How customer profile was created.
+
+  group_ids: [
+    "CUSTOMER_GROUP_ID"
+  ], // CONDITIONAL: IDs of customer groups.
+
+  segment_ids: [
+    "CUSTOMER_SEGMENT_ID"
+  ], // CONDITIONAL: IDs of customer segments.
+
+  version: 1, // YES: Square customer profile version.
+
+  tax_ids: {
+    eu_vat: "VAT_NUMBER", // CONDITIONAL: EU VAT identification number.
+    uk_vat: "UK_VAT_NUMBER" // CONDITIONAL: UK VAT identification number.
+  } // CONDITIONAL: Tax identification details; EU/UK sellers only.
 };
 
 ```
