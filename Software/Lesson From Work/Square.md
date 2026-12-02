@@ -1,3 +1,32 @@
+These are mostly the same thing. When a business signs up for Square, it gets a **seller account**, which the API calls a **Merchant**. It is the top-level entity and the owner of everything else.
+
+- **Merchant ID** is what you get back as `token.merchant_id`. It is stable and unique, which is why your code uses it as `externalAccountId`.
+- **Merchant object** (`GET /v2/merchants/{id}`): `id`, `business_name`, `country`, `currency`, `language_code`, `status`, `main_location_id`, `created_at`.
+
+The OAuth authorization is granted by the seller to your application, so the access token belongs to the merchant, not to a store.
+
+### Location (what you'd call a "store")
+
+Square has no "store" object. The equivalent is a **Location**, a physical shop, a mobile/food-truck operation, or an online business. One merchant can have many locations.
+
+- **Location object** (`GET /v2/locations`): `id`, `name`, `business_name`, `address`, `timezone`, `currency`, `status` (ACTIVE/INACTIVE), `type` (PHYSICAL/MOBILE), `capabilities`, `phone_number`, `business_hours`, `merchant_id`.
+- Locations matter because **payments and orders are tied to a `location_id`**. To pull orders, you must pass `location_ids` to the Search Orders endpoint. A single merchant-level call is not enough.
+### Customers
+
+Customers live in the merchant's **Customer Directory**, shared across all locations (not per location).
+
+- Fields: `id`, `given_name`, `family_name`, `email_address`, `phone_number`, `address`, `company_name`, `reference_id`, `created_at`, `creation_source`, `birthday`, `segment_ids`, `note`.
+- Many payments have no customer attached, because guests can pay without being in the directory.
+### Orders
+
+These are the itemized record of a sale: `line_items`, `taxes`, `discounts`, `total_money`, `tenders`, `state` (OPEN/COMPLETED/CANCELED), `location_id`, `customer_id`, `created_at`, `source`
+
+### Payments
+
+These are the money movement for an order: `id`, `amount_money`, `tip_money`, `status`, `source_type` (CARD, CASH, etc.), `card_details`, `order_id`, `location_id`, `customer_id`, `receipt_url`, `created_at`. Refunds are a separate object.
+
+Think of a Square account like a house, and the owner (the merchant) has the keys. When he clicks "Connect Square" on your site, he is not handing over the house or the keys. He is telling Square: _"Give this app a limited-access pass to my house, so it can look at specific rooms."_
+
 # How your Square integration works
 
 Think of it as four stories: **connect**, **sync**, **stay fresh**, and **disconnect**. Everything in the code serves one of these.

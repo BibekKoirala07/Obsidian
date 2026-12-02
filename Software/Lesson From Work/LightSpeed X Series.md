@@ -1,3 +1,95 @@
+Lightspeed Retail means the business/account which is overall account which is connected to nimbus. the account can have multiple outlets, which are its location.  Store is the casual word for retail. You can think retail or store as the whole lightspeed workspace. Every api call goes to 
+```js
+https://mycoffeeshop.retail.lightspeed.app
+```
+
+The Hierarchy in Lightspeed is 
+```js
+Retailer (the account, `mycoffeeshop`)
+- Outlets (physical locations: Downtown, Airport, Mall)
+    - Registers (the actual tills inside each outlet)
+```
+
+- Sales/transactions (each tagged with the outlet and register it happened at)
+- Customers (usually shared across all outlets in the account)
+- Products and inventory (stock levels are tracked per outlet)
+- Payment types (cash, card, etc.), which is why you request `payment_types:read`
+- Staff users, settings, and so on
+
+**Retailer (account level)**  
+This is the shared, business-wide stuff:
+
+- Business details: name, domain prefix, timezone, currency, country
+- Customers and customer groups
+- Products, brands, suppliers, categories, and price books
+- Payment types (cash, card, gift card, and so on)
+- Tax definitions
+- Staff users and their roles
+- Loyalty and account settings
+- The full history of sales across every outlet
+
+**Outlet (physical location level)**  
+Each outlet is one location, and it holds what is specific to that place:
+
+- Name, address, phone, and sometimes its own timezone
+- Stock levels per product (the same product can have 20 units in Downtown and 3 in Airport)
+- Outlet-specific tax and receipt settings
+- Which registers belong to it
+- Stock transfers and orders to or from that location
+
+**Register (till level)**  
+The smallest unit is a single point of sale at one outlet:
+
+- Name (for example "Front counter" or "Register 2")
+- The outlet it belongs to
+- Register open and close sessions: when it was opened, by whom, starting cash, closing cash, and any discrepancy
+- Which payment types it accepts, if that's configured
+- Each sale records which register rang it up
+
+- **Outlet: yes.** The outlet schema has an email field described as the specified email for the outlet, and it can be null. It's optional, so many merchants will leave it empty. Outlets also have a physical address, city, country and time zone. [lightspeedhq](https://x-series-api.lightspeedhq.com/reference/updatepricebookv3.md)
+- **Retailer: I couldn't confirm one.** The `/retailer` endpoint is meant for setup information such as the name, store URL, feature status and the date the account was set up. I didn't see an email in what I found, so call it once and check the real response. [lightspeedhq](https://x-series-api.lightspeedhq.com/v2026.04/changelog/2020-03-new-retailer-api)
+- **Register: I found no email.** A register is just a till, with a name and a link to its outlet.
+- **Customers: yes.** Customer records can be searched by email, so the field exists on them. This is the email you'll use most.
+
+**What lines up (the happy case)**
+
+| Basiq `merchant` / `location`              | Lightspeed source                                                                      | Match quality                                                               |
+| ------------------------------------------ | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `businessName` ("Garfish Manly")           | Outlet `name`, or retailer name from `/retailer`                                       | Fuzzy. Trading names often differ ("Garfish" vs "Garfish Manly").           |
+| `location.route` + `routeNo`               | Outlet `physical_address_1`                                                            | Good, after you normalize it ("E Esplanade" vs "East Esplanade").           |
+| `suburb`, `state`, `postalCode`, `country` | Outlet `physical_suburb`, `physical_state`, `physical_postcode`, `physical_country_id` | Very good. This is your strongest signal.                                   |
+| `geometry` (lat/lng)                       | Nothing in Lightspeed that I saw                                                       | You'd geocode the outlet address yourself, then compare distance.           |
+| `phoneNumber`, `website`                   | Not confirmed in Lightspeed                                                            | Probably unavailable.                                                       |
+| `ABN`                                      | Not found on retailer or outlet                                                        | Unavailable. Ask the merchant for it, or look it up from the business name. |
+
+The happy case is a Basiq merchant at 29 E Esplanade, Manly 2095 named "Garfish Manly", and a Lightspeed outlet with the same suburb, postcode, similar street and a similar name. A sensible approach is to match on **postcode first, then street and suburb, then name similarity**. A high score on all three counts as a match.
+
+**Where it won't be clean**
+
+- **Outlet level, not retailer level.** Basiq merchants are tied to a location, so a retailer with three outlets maps to three Basiq merchants. Match per outlet.
+- **Missing or partial addresses.** Outlet addresses can be empty or sloppy, and the outlet email is optional too.
+- **Basiq may not enrich everything.** Small or new shops often come back with no `merchant` block, and card payments sometimes show the payment provider's name instead of the shop's.
+- **ABN is your best exact key, but Lightspeed doesn't hold it.** If you collect the ABN from the merchant at onboarding, matching on it is far more reliable than fuzzy names.
+
+Then it's simple. With ABN and phone you have two strong keys, and fuzzy name matching isn't needed.
+
+**Matching order**
+
+1. **ABN exact match** to Basiq `merchant.ABN`. This identifies the business.
+2. **Phone number**, to confirm it or to pick the right location. Normalize both sides to one format (E.164, like `+61299770707`) before comparing, because Basiq gives `+61 2 9977 0707` and `(02) 9977 0707` and Lightspeed may store it differently.
+3. **Postcode and suburb**, only as a tiebreaker.
+
+**One catch with ABN:** it identifies the business, not the location. A retailer with three outlets has one ABN, so ABN alone links to the business but can't tell you which outlet. The phone number or the suburb and postcode then decides the outlet. If your merchants are mostly single-location, you can skip that step.
+
+**What to store**
+
+- The Lightspeed `domain_prefix` (and outlet ID if needed)
+- The Basiq merchant ID
+- The ABN you matched on
+
+Matching on the stored Basiq merchant ID afterwards is faster than redoing the comparison each time.
+
+If you want, I can sketch the matching logic in plain steps for your sync job.
 #### LightSpeedOauthUrl - Connecting OAuth
 It saves temporary Oauth State. It is saved in state. Like this
 ```js
