@@ -3041,4 +3041,42 @@ Think of the integration like this:
 - Nimbus stores that data in its own database.
     
 
-That's the relationship. Once you understand that, the rest of the integration becomes much easier to reason about.
+That's the relationship. Once you understand that, the rest of the integration becomes much 
+
+For **Lightspeed Retail (X-Series)** specifically, yes — real stores can connect to your app right away, even before Lightspeed reviews or approves your app.
+
+  
+
+### 1. How X-Series Handles Real Stores
+
+- **Free to build & no per-call API fees:** Your X-Series developer account is free and completely separate from a retailer store account. Lightspeed does not charge you per API request.
+    
+- **Up to 30 real stores without approval:** Every new OAuth app you create in the X-Series Developer Portal starts in **`Not Approved`** status. Lightspeed explicitly allows `Not Approved` apps to connect up to **30 real X-Series retailer accounts** via OAuth. That covers your test store, beta merchants, and early paying customers.
+    
+- **Beyond 30 real stores (Public Production):** Once you are ready to onboard more than 30 stores or want public listing/approval, you contact Lightspeed's X-Series API partner team (`x-series.api@lightspeedhq.com`) to review and approve your app.
+    
+
+### 2. Why a Real Store Connection Might Still Fail
+
+If a real merchant tries to connect and gets blocked, it is almost always one of these X-Series-specific issues rather than a paywall on your app:
+
+1. **Wrong user role on the store:** The person signing in during the OAuth prompt must have the **Admin** role on that X-Series store. Cashiers and managers without Admin permissions cannot authorize third-party add-ons.
+    
+2. **Exact `redirect_uri` mismatch:** X-Series requires the `redirect_uri` sent in `/connect` and `/api/1.0/token` to match the callback URL saved in your Developer Portal character-for-character, with no extra query parameters.
+    
+3. **Missing or short `state` parameter:** The `state` query param in the OAuth URL is mandatory and must be at least **8 characters** long.
+    
+4. **Dynamic `domain_prefix` per store:** Unlike Square (which uses one fixed base URL for everyone), every X-Series merchant has their own subdomain (`{domain_prefix}.retail.lightspeed.app`). Your callback receives `domain_prefix` alongside `code`, and you must store it per connected merchant so you send token exchanges and API requests to that specific store's URL.
+    
+5. **Single-use refresh token rotation:** Every time you call `POST https://{domain_prefix}.retail.lightspeed.app/api/1.0/token` with `grant_type=refresh_token`, X-Series invalidates the old refresh token and issues a **brand-new `refresh_token`**. If you do not overwrite the saved refresh token in your database on every refresh, the next refresh fails and disconnects the store.
+    
+
+### 3. Production Checklist for X-Series
+
+- **Store per-merchant fields:** Save `domain_prefix`, `access_token` (encrypted), `refresh_token` (encrypted), token expiry timestamp, and granted `scope` for each connected store.
+    
+- **Verify store identity on connect:** Immediately call `GET https://{domain_prefix}.retail.lightspeed.app/api/2.0/retailer` after exchanging the code to confirm the connection works and fetch the store's ID, name, and timezone.
+    
+- **Lock refresh concurrency:** Put a mutex/lock around token refresh per store so two simultaneous API calls do not try to refresh the same single-use `refresh_token` at the exact same millisecond.
+    
+- **Watch the 30-store counter:** Track how many active X-Series connections you have in production and email `x-series.api@lightspeedhq.com` well before you approach 30 stores.easier to reason about.

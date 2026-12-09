@@ -267,3 +267,51 @@ That one message gets you Enrich on sandbox and the real production numbers, so 
 If you meant something different by "make it understand me" (for example, writing the message to Basiq in your own words), tell me and I'll do that instead.
 
 So for 50 customers who each connect a bank, production would be 50 users × $0.50 = $25/month, plus $0.25 each ($12.50) with Enrich.
+
+
+### Events
+###### consent.created
+```js
+{
+  "eventId": "144916f6ed9b2a5ddacf7ede8bf15a3e50b36ce1d1de2989b92c83a5313e0521",
+  "eventTypeId": "consent.created",
+  "links": {
+    "event": "https://au-api.basiq.io/events/144916f6ed9b2a5ddacf7ede8bf15a3e50b36ce1d1de2989b92c83a5313e0521",
+    "eventEntity": "https://au-api.basiq.io/users/f3f6ed4b-a91c-4a28-aa17-35148ca835fa/consents/d1cf25d3-27ed-4480-8e41-46c6620b35fc"
+  }
+}
+```
+###### Connection.Created
+```js
+{
+  "eventId": "fb4e3d9c9fd154889feae3213ea3ac46808abc9dbb271b301237f6bf2c23be78",
+  "eventTypeId": "connection.created",
+  "links": {
+    "event": "https://au-api.basiq.io/events/fb4e3d9c9fd154889feae3213ea3ac46808abc9dbb271b301237f6bf2c23be78",
+    "eventEntity": "https://au-api.basiq.io/users/f3f6ed4b-a91c-4a28-aa17-35148ca835fa/connections/27800068-bbb9-4c8a-80f1-27c6c9f922be"
+  }
+}
+
+```
+###### connection.deleted
+```js
+  {
+    "eventId": "b3cfe3302b0ce543fdc2ee91fa14ec4ebce060b92d01b09cc4c68886f0b3563a",
+    "eventTypeId": "connection.deleted",
+    "links": {
+      "event": "https://au-api.basiq.io/events/b3cfe3302b0ce543fdc2ee91fa14ec4ebce060b92d01b09cc4c68886f0b3563a",
+      "eventEntity": "https://au-api.basiq.io/users/f3f6ed4b-a91c-4a28-aa17-35148ca835fa/connections/7534b0dc-a7b9-4eaa-808f-102740659ee4"
+    }
+  }
+```
+###### Consent.revoked
+```js
+  {
+    "eventId": "999dc298a2651d2084c784ebec1bec8eeb367dbcbaa9929ee390109c499a6c52",
+    "eventTypeId": "consent.revoked",
+    "links": {
+      "event": "https://au-api.basiq.io/events/999dc298a2651d2084c784ebec1bec8eeb367dbcbaa9929ee390109c499a6c52",
+      "eventEntity": "https://au-api.basiq.io/users/f3f6ed4b-a91c-4a28-aa17-35148ca835fa/consents/a8d841d4-6b15-40a6-a89-d995049a07e7"
+    }
+  }
+```
