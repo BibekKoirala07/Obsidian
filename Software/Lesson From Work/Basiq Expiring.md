@@ -396,3 +396,53 @@ With both stored in MongoDB, your app has complete visibility without extra Basi
 - **App / Basiq Level (****`User.basiqConsentExpiresAt`****):** Shows when the user's overall data-sharing agreement with Nimbus expires (and triggers your "Extend App Consent" banner via `action=extend`).
     
 - **Bank / Institution Level (****`BasiqConnection.consentExpiresAt`****):** Already returned in `getConnectedBanks` for each bank card (and triggers "Renew Bank Connection" via `action=reauthorise` + `basiqConnectionId`).
+
+Basiq supports **6 total** **`action`** **modes** in its Consent UI (`[https://consent.basiq.io/home?token=...&action=](https://consent.basiq.io/home?token=...&action=)...`). The only one missing from your list is **`action=update`**.
+
+  
+
+### 1. All 6 Basiq Consent `action` Values
+
+|**`action` Value**|**What It Does**|**When to Use It**|
+|---|---|---|
+|**Omitted /** **`null`** (`INITIAL_CONSENT`)|Shows your app's Consent Policy first, then lets the user link banks.|First-time onboarding, or re-consenting after `consent.expired` / `consent.revoked`.|
+|**`connect`**|Skips the Consent Policy screen and goes straight to the bank picker.|User already has active app consent and wants to link another bank.|
+|**`manage`**|Opens a dashboard showing current consent details, expiry dates, linked institutions, and buttons to delete a bank or revoke consent.|User taps "Manage Connections / Data Sharing" in your app settings.|
+|**`extend`**|Extends the duration of the user's app-level Consent Policy without re-logging into banks.|`basiqConsentExpiresAt` is approaching expiry.|
+|**`reauthorise`**|Re-authenticates the user with their bank (via OTP) to renew an Open Banking CDR connection.|A bank's `consentExpiresAt` is nearing expiry or its status becomes `INVALID`.|
+|**`update`** _(the 6th one)_|Prompts the user to review and re-approve changes when you edit your app's Consent Policy (e.g., adding new data scopes or changing purpose/duration in the Basiq Dashboard).|Only needed if you publish a new version of your Consent Policy in the Basiq Dashboard and want existing users to accept the updated terms.|
+
+---
+
+### 2. Other Useful Query Parameters Basiq Accepts Alongside `action`
+
+Beyond `token` and `action`, Basiq's Consent UI URL also accepts optional parameters to skip steps or track sessions:
+
+  
+
+- **`connectionId`****:** Targets a specific existing bank link. With `action=reauthorise` (or on Open Banking connections), it jumps straight into that bank's reauthorisation/account-selection flow; on `web` connections, it opens the credential-update flow.
+    
+- **`institutionId`****:** Pre-selects a specific bank (e.g., `AU00000`) during initial consent, `connect`, or `update` flows so the user skips searching the institution list.
+    
+- **`state`****:** A URL-encoded string you pass in that Basiq echoes back on your redirect URL when the user finishes, useful for returning the user to a specific screen in your app.
+    
+
+**Do you need** **`UPDATE`** **right now?** Probably not unless you plan to change your Consent Policy scopes in the Basiq Dashboard after users have already onboarded—adding `UPDATE` to your `BasiqLinkAction` enum later takes two lines if you ever revise your policy.
+
+  
+
+**Sources**
+
+1. [Consent Parameters - Basiq API](https://api.basiq.io/docs/consent-parameters)
+   
+   
+   Correct — institutionId likely won't help the manage/disconnect path. Basiq docs list institutionId for creating consent, connecting institutions, updating consent — not manage. So for "disconnect a specific bank" the right lever is connectionId (or an explicit Basiq connection-delete), not institutionId. Passing it to action=manage risks being ignored.
+Last change touched 3 files, 4 bits:
+1. start-basiq-link.input.ts — added institutionId field.
+2. basiq.service.ts — guard rejecting institutionId unless MANAGE.
+3. basiq.service.ts — consentUrl.searchParams.set("institutionId", ...) for MANAGE.
+4. en/common.json — added basiq_institution_id_only_for_manage.
+Your "just passing institution Id" is ambiguous to me. Two options:
+- A (recommended, full undo): remove all 4 bits. startBasiqLink goes back to action=manage only. Cleanest if institutionId is useless here.
+- B (keep passthrough only): keep field + URL set, drop the guard + i18n key. i.e. "just pass institutionId" whenever provided, let Basiq ignore if unsupported.
+Which do you want — A (remove entirely) or B (pass through, no guard)? And do you actually need per-bank disconnect to land on that bank? If so, the real fix is exposing connectionId for manage (or a real disconnect mutation via Basiq DELETE /connections/{id}), not institutionId.

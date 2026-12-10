@@ -28,9 +28,964 @@ Now imagine Bank provides an official API that allows authorised third-party app
 ## Authentication
 ## Users
 ## Consents
+Received GraphQL query 'getCurrentUser'
+```
+=== CONSENTS ===
+{
+  "type": "list",
+  "size": 1,
+  "data": [
+    {
+      "type": "consent",
+      "id": "75978b08-a9ca-412b-b316-40b5e843311c",
+      "created": "2026-12-10T09:53:37Z",
+      "updated": "2026-12-10T10:02:31Z",
+      "expiryDate": "2026-12-22T10:02:31Z",
+      "origin": "user",
+      "status": "active",
+      "purpose": {
+        "primary": {
+          "title": "Share your financial data",
+          "description": "We need to connect to your bank to collect some information about your finances"
+        },
+        "other": null
+      },
+      "data": {
+        "retainData": false,
+        "extendedRetention": false,
+        "initialRetrievalDays": 730,
+        "organisation": null,
+        "permissions": [
+          {
+            "scope": "customer.person.detail",
+            "required": true,
+            "consented": true,
+            "entity": "connection",
+            "information": {
+              "name": "Name, occupation, contact details",
+              "description": "This allows access to personally identifiable information. Specifically your name, occupation, address(es) and contact details.",
+              "attributeList": [
+                "Name",
+                "Occupation",
+                "Phone",
+                "Email address",
+                "Mail address",
+                "Residential address"
+              ]
+            },
+            "purpose": {
+              "title": "Your Details",
+              "description": "We need to confirm your identity."
+            }
+          },
+          {
+            "scope": "account.basic",
+            "required": true,
+            "consented": true,
+            "entity": "account",
+            "information": {
+              "name": "Account name, type and balance",
+              "description": "This allows access to a list of your accounts and their current balance.",
+              "attributeList": [
+                "Name of account",
+                "Account number",
+                "Type of account",
+                "Account balance"
+              ]
+            },
+            "purpose": {
+              "title": "Account name, type and balance",
+              "description": "We need to capture your list of accounts."
+            }
+          },
+          {
+            "scope": "account.detail",
+            "required": true,
+            "consented": true,
+            "entity": "account",
+            "information": {
+              "name": "Account numbers and features",
+              "description": "This allows access to detailed information of your accounts. It includes basic account information plus account identifiers and product information. It does not include transaction data.",
+              "attributeList": [
+                "Type of account",
+                "Account number",
+                "Account holder",
+                "Interest rates",
+                "Fees",
+                "Discounts",
+                "Account terms",
+                "Account mail address"
+              ]
+            },
+            "purpose": {
+              "title": "Account numbers and features",
+              "description": "We need to capture your account details."
+            }
+          },
+          {
+            "scope": "transaction.detail",
+            "required": true,
+            "consented": true,
+            "entity": "transaction",
+            "information": {
+              "name": "Transaction details",
+              "description": "This allows access to transaction data for your accounts. It includes all account transaction data.",
+              "attributeList": [
+                "Incoming and outgoing transactions",
+                "Amounts",
+                "Dates",
+                "Descriptions of transactions",
+                "Status of transactions",
+                "Type of transactions",
+                "Who you have sent money to and received money from"
+              ]
+            },
+            "purpose": {
+              "title": "Transaction details",
+              "description": "This allows access to transaction data for your accounts. It includes all account transaction data."
+            }
+          },
+          {
+            "scope": "payee.detail",
+            "required": true,
+            "consented": true,
+            "entity": "connection",
+            "information": {
+              "name": "Saved payees detail",
+              "description": "This allows access to a list of accounts you have saved. Specifically their name, description, type and other details (BSB, account number, BPAY CRN, Biller code…).",
+              "attributeList": [
+                "Names of accounts you have saved",
+                "Details of accounts you have saved (BSB, account number…)"
+              ]
+            },
+            "purpose": {
+              "title": "Saved payees detail",
+              "description": "This allows access to a list of accounts you have saved. Specifically their name, description, type and other details (BSB, account number, BPAY CRN, Biller code…)."
+            }
+          }
+        ],
+        "disclosure": []
+      },
+      "links": {
+        "self": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/consents/75978b08-a9ca-412b-b316-40b5e843311c",
+        "consentPolicy": "https://au-api.basiq.io/policies/3addbfdd-d51e-4f98-9286-57e4e93498b1",
+        "latestConsentPolicy": "https://au-api.basiq.io/policies/3addbfdd-d51e-4f98-9286-57e4e93498b1"
+      }
+    }
+  ],
+  "links": {
+    "self": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/consents"
+  }
+}
+
+// After consent is removed i got this
+Received GraphQL query 'getCurrentUser'
+
+=== CONSENTS ===
+{
+  "type": "list",
+  "size": 1,
+  "data": [
+    {
+      "type": "consent",
+      "id": "75978b08-a9ca-412b-b316-40b5e843311c",
+      "created": "2026-12-10T09:53:37Z",
+      "updated": "2026-12-10T11:33:03Z",
+      "expiryDate": "2026-12-22T10:02:31Z",
+      "origin": "user",
+      "status": "revoked",
+      "purpose": {
+        "primary": {
+          "title": "Share your financial data",
+          "description": "We need to connect to your bank to collect some information about your finances"
+        },
+        "other": null
+      },
+      "data": {
+        "retainData": false,
+        "extendedRetention": false,
+        "initialRetrievalDays": 730,
+        "organisation": null,
+        "permissions": [
+          {
+            "scope": "customer.person.detail",
+            "required": true,
+            "consented": true,
+            "entity": "connection",
+            "information": {
+              "name": "Name, occupation, contact details",
+              "description": "This allows access to personally identifiable information. Specifically your name, occupation, address(es) and contact details.",
+              "attributeList": [
+                "Name",
+                "Occupation",
+                "Phone",
+                "Email address",
+                "Mail address",
+                "Residential address"
+              ]
+            },
+            "purpose": {
+              "title": "Your Details",
+              "description": "We need to confirm your identity."
+            }
+          },
+          {
+            "scope": "account.basic",
+            "required": true,
+            "consented": true,
+            "entity": "account",
+            "information": {
+              "name": "Account name, type and balance",
+              "description": "This allows access to a list of your accounts and their current balance.",
+              "attributeList": [
+                "Name of account",
+                "Account number",
+                "Type of account",
+                "Account balance"
+              ]
+            },
+            "purpose": {
+              "title": "Account name, type and balance",
+              "description": "We need to capture your list of accounts."
+            }
+          },
+          {
+            "scope": "account.detail",
+            "required": true,
+            "consented": true,
+            "entity": "account",
+            "information": {
+              "name": "Account numbers and features",
+              "description": "This allows access to detailed information of your accounts. It includes basic account information plus account identifiers and product information. It does not include transaction data.",
+              "attributeList": [
+                "Type of account",
+                "Account number",
+                "Account holder",
+                "Interest rates",
+                "Fees",
+                "Discounts",
+                "Account terms",
+                "Account mail address"
+              ]
+            },
+            "purpose": {
+              "title": "Account numbers and features",
+              "description": "We need to capture your account details."
+            }
+          },
+          {
+            "scope": "transaction.detail",
+            "required": true,
+            "consented": true,
+            "entity": "transaction",
+            "information": {
+              "name": "Transaction details",
+              "description": "This allows access to transaction data for your accounts. It includes all account transaction data.",
+              "attributeList": [
+                "Incoming and outgoing transactions",
+                "Amounts",
+                "Dates",
+                "Descriptions of transactions",
+                "Status of transactions",
+                "Type of transactions",
+                "Who you have sent money to and received money from"
+              ]
+            },
+            "purpose": {
+              "title": "Transaction details",
+              "description": "This allows access to transaction data for your accounts. It includes all account transaction data."
+            }
+          },
+          {
+            "scope": "payee.detail",
+            "required": true,
+            "consented": true,
+            "entity": "connection",
+            "information": {
+              "name": "Saved payees detail",
+              "description": "This allows access to a list of accounts you have saved. Specifically their name, description, type and other details (BSB, account number, BPAY CRN, Biller code…).",
+              "attributeList": [
+                "Names of accounts you have saved",
+                "Details of accounts you have saved (BSB, account number…)"
+              ]
+            },
+            "purpose": {
+              "title": "Saved payees detail",
+              "description": "This allows access to a list of accounts you have saved. Specifically their name, description, type and other details (BSB, account number, BPAY CRN, Biller code…)."
+            }
+          }
+        ],
+        "disclosure": []
+      },
+      "revoked": "2026-12-10T11:33:03Z",
+      "links": {
+        "self": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/consents/75978b08-a9ca-412b-b316-40b5e843311c",
+        "consentPolicy": "https://au-api.basiq.io/policies/3addbfdd-d51e-4f98-9286-57e4e93498b1",
+        "latestConsentPolicy": "https://au-api.basiq.io/policies/3addbfdd-d51e-4f98-9286-57e4e93498b1"
+      }
+    }
+  ],
+  "links": {
+    "self": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/consents"
+  }
+}
+
+// After two banks are connected 
+Received GraphQL query 'getCurrentUser'
+
+=== CONSENTS ===
+{
+  "type": "list",
+  "size": 2,
+  "data": [
+    {
+      "type": "consent",
+      "id": "356655df-d15b-430b-98bb-568a8beffb96",
+      "created": "2026-12-10T11:37:27Z",
+      "updated": "2026-12-10T11:37:27Z",
+      "expiryDate": "2026-12-22T11:37:27Z",
+      "origin": "user",
+      "status": "active",
+      "purpose": {
+        "primary": {
+          "title": "Share your financial data",
+          "description": "We need to connect to your bank to collect some information about your finances"
+        },
+        "other": null
+      },
+      "data": {
+        "retainData": false,
+        "extendedRetention": false,
+        "initialRetrievalDays": 730,
+        "organisation": null,
+        "permissions": [
+          {
+            "scope": "customer.person.detail",
+            "required": true,
+            "consented": true,
+            "entity": "connection",
+            "information": {
+              "name": "Name, occupation, contact details",
+              "description": "This allows access to personally identifiable information. Specifically your name, occupation, address(es) and contact details.",
+              "attributeList": [
+                "Name",
+                "Occupation",
+                "Phone",
+                "Email address",
+                "Mail address",
+                "Residential address"
+              ]
+            },
+            "purpose": {
+              "title": "Your Details",
+              "description": "We need to confirm your identity."
+            }
+          },
+          {
+            "scope": "account.basic",
+            "required": true,
+            "consented": true,
+            "entity": "account",
+            "information": {
+              "name": "Account name, type and balance",
+              "description": "This allows access to a list of your accounts and their current balance.",
+              "attributeList": [
+                "Name of account",
+                "Account number",
+                "Type of account",
+                "Account balance"
+              ]
+            },
+            "purpose": {
+              "title": "Account name, type and balance",
+              "description": "We need to capture your list of accounts."
+            }
+          },
+          {
+            "scope": "account.detail",
+            "required": true,
+            "consented": true,
+            "entity": "account",
+            "information": {
+              "name": "Account numbers and features",
+              "description": "This allows access to detailed information of your accounts. It includes basic account information plus account identifiers and product information. It does not include transaction data.",
+              "attributeList": [
+                "Type of account",
+                "Account number",
+                "Account holder",
+                "Interest rates",
+                "Fees",
+                "Discounts",
+                "Account terms",
+                "Account mail address"
+              ]
+            },
+            "purpose": {
+              "title": "Account numbers and features",
+              "description": "We need to capture your account details."
+            }
+          },
+          {
+            "scope": "transaction.detail",
+            "required": true,
+            "consented": true,
+            "entity": "transaction",
+            "information": {
+              "name": "Transaction details",
+              "description": "This allows access to transaction data for your accounts. It includes all account transaction data.",
+              "attributeList": [
+                "Incoming and outgoing transactions",
+                "Amounts",
+                "Dates",
+                "Descriptions of transactions",
+                "Status of transactions",
+                "Type of transactions",
+                "Who you have sent money to and received money from"
+              ]
+            },
+            "purpose": {
+              "title": "Transaction details",
+              "description": "This allows access to transaction data for your accounts. It includes all account transaction data."
+            }
+          },
+          {
+            "scope": "payee.detail",
+            "required": true,
+            "consented": true,
+            "entity": "connection",
+            "information": {
+              "name": "Saved payees detail",
+              "description": "This allows access to a list of accounts you have saved. Specifically their name, description, type and other details (BSB, account number, BPAY CRN, Biller code…).",
+              "attributeList": [
+                "Names of accounts you have saved",
+                "Details of accounts you have saved (BSB, account number…)"
+              ]
+            },
+            "purpose": {
+              "title": "Saved payees detail",
+              "description": "This allows access to a list of accounts you have saved. Specifically their name, description, type and other details (BSB, account number, BPAY CRN, Biller code…)."
+            }
+          }
+        ],
+        "disclosure": []
+      },
+      "links": {
+        "self": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/consents/356655df-d15b-430b-98bb-568a8beffb96",
+        "consentPolicy": "https://au-api.basiq.io/policies/3addbfdd-d51e-4f98-9286-57e4e93498b1",
+        "latestConsentPolicy": "https://au-api.basiq.io/policies/3addbfdd-d51e-4f98-9286-57e4e93498b1"
+      }
+    },
+    {
+      "type": "consent",
+      "id": "75978b08-a9ca-412b-b316-40b5e843311c",
+      "created": "2026-12-10T09:53:37Z",
+      "updated": "2026-12-10T11:33:03Z",
+      "expiryDate": "2026-12-22T10:02:31Z",
+      "origin": "user",
+      "status": "revoked",
+      "purpose": {
+        "primary": {
+          "title": "Share your financial data",
+          "description": "We need to connect to your bank to collect some information about your finances"
+        },
+        "other": null
+      },
+      "data": {
+        "retainData": false,
+        "extendedRetention": false,
+        "initialRetrievalDays": 730,
+        "organisation": null,
+        "permissions": [
+          {
+            "scope": "customer.person.detail",
+            "required": true,
+            "consented": true,
+            "entity": "connection",
+            "information": {
+              "name": "Name, occupation, contact details",
+              "description": "This allows access to personally identifiable information. Specifically your name, occupation, address(es) and contact details.",
+              "attributeList": [
+                "Name",
+                "Occupation",
+                "Phone",
+                "Email address",
+                "Mail address",
+                "Residential address"
+              ]
+            },
+            "purpose": {
+              "title": "Your Details",
+              "description": "We need to confirm your identity."
+            }
+          },
+          {
+            "scope": "account.basic",
+            "required": true,
+            "consented": true,
+            "entity": "account",
+            "information": {
+              "name": "Account name, type and balance",
+              "description": "This allows access to a list of your accounts and their current balance.",
+              "attributeList": [
+                "Name of account",
+                "Account number",
+                "Type of account",
+                "Account balance"
+              ]
+            },
+            "purpose": {
+              "title": "Account name, type and balance",
+              "description": "We need to capture your list of accounts."
+            }
+          },
+          {
+            "scope": "account.detail",
+            "required": true,
+            "consented": true,
+            "entity": "account",
+            "information": {
+              "name": "Account numbers and features",
+              "description": "This allows access to detailed information of your accounts. It includes basic account information plus account identifiers and product information. It does not include transaction data.",
+              "attributeList": [
+                "Type of account",
+                "Account number",
+                "Account holder",
+                "Interest rates",
+                "Fees",
+                "Discounts",
+                "Account terms",
+                "Account mail address"
+              ]
+            },
+            "purpose": {
+              "title": "Account numbers and features",
+              "description": "We need to capture your account details."
+            }
+          },
+          {
+            "scope": "transaction.detail",
+            "required": true,
+            "consented": true,
+            "entity": "transaction",
+            "information": {
+              "name": "Transaction details",
+              "description": "This allows access to transaction data for your accounts. It includes all account transaction data.",
+              "attributeList": [
+                "Incoming and outgoing transactions",
+                "Amounts",
+                "Dates",
+                "Descriptions of transactions",
+                "Status of transactions",
+                "Type of transactions",
+                "Who you have sent money to and received money from"
+              ]
+            },
+            "purpose": {
+              "title": "Transaction details",
+              "description": "This allows access to transaction data for your accounts. It includes all account transaction data."
+            }
+          },
+          {
+            "scope": "payee.detail",
+            "required": true,
+            "consented": true,
+            "entity": "connection",
+            "information": {
+              "name": "Saved payees detail",
+              "description": "This allows access to a list of accounts you have saved. Specifically their name, description, type and other details (BSB, account number, BPAY CRN, Biller code…).",
+              "attributeList": [
+                "Names of accounts you have saved",
+                "Details of accounts you have saved (BSB, account number…)"
+              ]
+            },
+            "purpose": {
+              "title": "Saved payees detail",
+              "description": "This allows access to a list of accounts you have saved. Specifically their name, description, type and other details (BSB, account number, BPAY CRN, Biller code…)."
+            }
+          }
+        ],
+        "disclosure": []
+      },
+      "revoked": "2026-12-10T11:33:03Z",
+      "links": {
+        "self": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/consents/75978b08-a9ca-412b-b316-40b5e843311c",
+        "consentPolicy": "https://au-api.basiq.io/policies/3addbfdd-d51e-4f98-9286-57e4e93498b1",
+        "latestConsentPolicy": "https://au-api.basiq.io/policies/3addbfdd-d51e-4f98-9286-57e4e93498b1"
+      }
+    }
+  ],
+  "links": {
+    "self": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/consents"
+  }
+}
+```
+## Each Consent
+```js
+=== CONSENT 75978b08-a9ca-412b-b316-40b5e843311c FAILED ===
+Request failed with status code 403
+
+// After two banks was connected
+
+=== CONSENT 356655df-d15b-430b-98bb-568a8beffb96 FAILED ===
+Request failed with status code 403
+
+=== CONSENT 75978b08-a9ca-412b-b316-40b5e843311c FAILED ===
+Request failed with status code 403
+GraphQL query 'getCurrentUser' processed.
+```
 ## Connections
+```js
+// When no bank was linked
+=== CONNECTIONS ===
+{
+  "type": "list",
+  "data": [],
+  "links": {
+    "self": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/connections"
+  }
+}
+
+// When two bank were linked. 
+{
+  "type": "list",
+  "data": [
+    {
+      "type": "connection",
+      "id": "4a7aa294-fdc7-492e-a8d0-5418b7aec282",
+      "status": "active",
+      "createdDate": "2026-12-10T11:37:32Z",
+      "lastUsed": "2026-12-10T11:37:54Z",
+      "mfaEnabled": false,
+      "method": "openbanking",
+      "expiryDate": "2026-12-22T11:37:27Z",
+      "institution": {
+        "type": "institution",
+        "id": "AU00000",
+        "links": {
+          "self": "https://au-api.basiq.io/institutions/AU00000"
+        }
+      },
+      "links": {
+        "self": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/connections/4a7aa294-fdc7-492e-a8d0-5418b7aec282",
+        "accounts": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/accounts?filter=institution.id.eq('AU00000')",
+        "transactions": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/transactions?filter=institution.id.eq('AU00000')",
+        "institution": "https://au-api.basiq.io/institutions/AU00000"
+      }
+    },
+    {
+      "type": "connection",
+      "id": "22b31f65-6460-4ad5-8703-82f49f8982bb",
+      "status": "active",
+      "createdDate": "2026-12-10T11:38:23Z",
+      "lastUsed": "2026-12-10T11:38:24Z",
+      "mfaEnabled": true,
+      "method": "web",
+      "expiryDate": "",
+      "institution": {
+        "type": "institution",
+        "id": "AU00002",
+        "links": {
+          "self": "https://au-api.basiq.io/institutions/AU00002"
+        }
+      },
+      "links": {
+        "self": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/connections/22b31f65-6460-4ad5-8703-82f49f8982bb",
+        "accounts": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/accounts?filter=institution.id.eq('AU00002')",
+        "transactions": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/transactions?filter=institution.id.eq('AU00002')",
+        "institution": "https://au-api.basiq.io/institutions/AU00002"
+      }
+    }
+  ],
+  "links": {
+    "self": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/connections"
+  }
+}
+
+```
+## Each Connections
+```js // with two banks connected. 
+
+=== CONNECTION 4a7aa294-fdc7-492e-a8d0-5418b7aec282 ===
+{
+  "type": "connection",
+  "id": "4a7aa294-fdc7-492e-a8d0-5418b7aec282",
+  "status": "active",
+  "createdDate": "2026-12-10T11:37:32Z",
+  "lastUsed": "2026-12-10T11:37:54Z",
+  "mfaEnabled": false,
+  "method": "openbanking",
+  "expiryDate": "2026-12-22T11:37:27Z",
+  "profile": {
+    "fullName": "Gavin Belson",
+    "firstName": "Gavin",
+    "lastName": "Belson",
+    "middleName": "",
+    "phoneNumbers": [
+      "0490000000"
+    ],
+    "emailAddresses": [
+      "gavinbelson@h0tmail.com"
+    ],
+    "physicalAddresses": [
+      {
+        "addressLine1": " ",
+        "addressLine2": null,
+        "addressLine3": null,
+        "postcode": "6525",
+        "city": "Yardarino",
+        "state": "WA",
+        "country": "Australia",
+        "countryCode": "AU",
+        "formattedAddress": "Yardarino WA 6525, Australia"
+      }
+    ]
+  },
+  "institution": {
+    "type": "institution",
+    "id": "AU00000",
+    "links": {
+      "self": "https://au-api.basiq.io/institutions/AU00000"
+    }
+  },
+  "accounts": {
+    "type": "list",
+    "data": [
+      {
+        "type": "account",
+        "id": "0d0c8bde-a7bc-40e9-9058-e77f7e77748d",
+        "accountNo": "000001004381",
+        "name": "Low Fee Credit Card",
+        "currency": "AUD",
+        "class": {
+          "type": "credit-card",
+          "product": "Hooli Low Fee Credit Card"
+        },
+        "balance": "-10532.59",
+        "availableFunds": "-10532.59",
+        "lastUpdated": "2026-12-09T13:00:00Z",
+        "status": "available",
+        "links": {
+          "self": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/accounts/0d0c8bde-a7bc-40e9-9058-e77f7e77748d",
+          "transactions": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/transactions?filter=account.id.eq('0d0c8bde-a7bc-40e9-9058-e77f7e77748d')"
+        }
+      },
+      {
+        "type": "account",
+        "id": "32f25959-59bf-4b0c-83ee-fc023bebb2fc",
+        "accountNo": "000001002955",
+        "name": "Loan Account",
+        "currency": "AUD",
+        "class": {
+          "type": "loan",
+          "product": "Personal Loan"
+        },
+        "balance": "-47600.00",
+        "availableFunds": "-47600.00",
+        "lastUpdated": "2026-12-09T13:00:00Z",
+        "status": "available",
+        "links": {
+          "self": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/accounts/32f25959-59bf-4b0c-83ee-fc023bebb2fc",
+          "transactions": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/transactions?filter=account.id.eq('32f25959-59bf-4b0c-83ee-fc023bebb2fc')"
+        }
+      },
+      {
+        "type": "account",
+        "id": "72f3ace4-a983-429c-9a18-28c85099177f",
+        "accountNo": "000001000002",
+        "name": "Transaction Account",
+        "currency": "AUD",
+        "class": {
+          "type": "transaction",
+          "product": "Cheque Account"
+        },
+        "balance": "10269.86",
+        "availableFunds": "10269.86",
+        "lastUpdated": "2026-12-09T13:00:00Z",
+        "status": "available",
+        "links": {
+          "self": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/accounts/72f3ace4-a983-429c-9a18-28c85099177f",
+          "transactions": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/transactions?filter=account.id.eq('72f3ace4-a983-429c-9a18-28c85099177f')"
+        }
+      },
+      {
+        "type": "account",
+        "id": "fe86fa28-fc39-4448-a067-efdebd64b108",
+        "accountNo": "000001002935",
+        "name": "Savings Account",
+        "currency": "AUD",
+        "class": {
+          "type": "savings",
+          "product": "Personal Savings Account"
+        },
+        "balance": "12000.00",
+        "availableFunds": "12000.00",
+        "lastUpdated": "2026-12-09T13:00:00Z",
+        "status": "available",
+        "links": {
+          "self": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/accounts/fe86fa28-fc39-4448-a067-efdebd64b108",
+          "transactions": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/transactions?filter=account.id.eq('fe86fa28-fc39-4448-a067-efdebd64b108')"
+        }
+      }
+    ]
+  },
+  "links": {
+    "self": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/connections/4a7aa294-fdc7-492e-a8d0-5418b7aec282",
+    "accounts": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/accounts?filter=institution.id.eq('AU00000')",
+    "transactions": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/transactions?filter=institution.id.eq('AU00000')",
+    "user": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999"
+  }
+}
+
+=== CONNECTION 22b31f65-6460-4ad5-8703-82f49f8982bb ===
+{
+  "type": "connection",
+  "id": "22b31f65-6460-4ad5-8703-82f49f8982bb",
+  "status": "active",
+  "createdDate": "2026-12-10T11:38:23Z",
+  "lastUsed": "2026-12-10T11:38:24Z",
+  "mfaEnabled": true,
+  "method": "web",
+  "expiryDate": "",
+  "profile": {
+    "fullName": "Richard Birtles",
+    "firstName": "Richard",
+    "lastName": "Birtles",
+    "middleName": "",
+    "phoneNumbers": [
+      "0482000000"
+    ],
+    "emailAddresses": [
+      "r.birtles@tetlerjones.c0m.au"
+    ],
+    "physicalAddresses": [
+      {
+        "addressLine1": "51 Dabinett Road",
+        "addressLine2": null,
+        "addressLine3": null,
+        "postcode": "5238",
+        "city": "Ponde",
+        "state": "SA",
+        "country": "Australia",
+        "countryCode": "AU",
+        "formattedAddress": "51 Dabinett Rd, Ponde SA 5238, Australia"
+      }
+    ]
+  },
+  "institution": {
+    "type": "institution",
+    "id": "AU00002",
+    "links": {
+      "self": "https://au-api.basiq.io/institutions/AU00002"
+    }
+  },
+  "accounts": {
+    "type": "list",
+    "data": [
+      {
+        "type": "account",
+        "id": "5adfb507-6ebc-4b3a-b191-bd3a92f1eb2b",
+        "accountNo": "000001077379",
+        "name": "Master Account",
+        "currency": "AUD",
+        "class": {
+          "type": "credit-card",
+          "product": "Master Account"
+        },
+        "balance": "-10532.59",
+        "availableFunds": "-10532.59",
+        "lastUpdated": "2026-12-09T13:00:00Z",
+        "status": "available",
+        "links": {
+          "self": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/accounts/5adfb507-6ebc-4b3a-b191-bd3a92f1eb2b",
+          "transactions": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/transactions?filter=account.id.eq('5adfb507-6ebc-4b3a-b191-bd3a92f1eb2b')"
+        }
+      },
+      {
+        "type": "account",
+        "id": "69509ce5-471c-40f0-ae79-d8dddf0495a7",
+        "accountNo": "000001077381",
+        "name": "MasterCard",
+        "currency": "AUD",
+        "class": {
+          "type": "credit-card",
+          "product": "MasterCard"
+        },
+        "balance": "7163.25",
+        "availableFunds": "7163.25",
+        "lastUpdated": "2026-12-09T13:00:00Z",
+        "status": "available",
+        "links": {
+          "self": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/accounts/69509ce5-471c-40f0-ae79-d8dddf0495a7",
+          "transactions": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/transactions?filter=account.id.eq('69509ce5-471c-40f0-ae79-d8dddf0495a7')"
+        }
+      },
+      {
+        "type": "account",
+        "id": "8290c55b-056e-4396-a078-7dc5b667c6fd",
+        "accountNo": "000001077380",
+        "name": "My super",
+        "currency": "AUD",
+        "class": {
+          "type": "savings",
+          "product": "Superannuation Plus"
+        },
+        "balance": "27745.86",
+        "availableFunds": "27745.86",
+        "lastUpdated": "2026-12-09T13:00:00Z",
+        "status": "available",
+        "links": {
+          "self": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/accounts/8290c55b-056e-4396-a078-7dc5b667c6fd",
+          "transactions": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/transactions?filter=account.id.eq('8290c55b-056e-4396-a078-7dc5b667c6fd')"
+        }
+      }
+    ]
+  },
+  "links": {
+    "self": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/connections/22b31f65-6460-4ad5-8703-82f49f8982bb",
+    "accounts": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/accounts?filter=institution.id.eq('AU00002')",
+    "transactions": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/transactions?filter=institution.id.eq('AU00002')",
+    "user": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999"
+  }
+}
+GraphQL query 'getCurrentUser' processed.
+[Nest] 271709  - 12/10/2026, 5:32:46 PM     LOG [MemoryInterceptor] Memory Leaked: [GraphQL] Operation: GetCurrentUser, Total Leaked:10.47 MB, Threshold is 1 MB
+Final Memory: 139.74 MB
+
+```
 ## Jobs
 ## Accounts
+## Events
+List all the events that took place. 
+```js // one example only
+ {
+      "type": "event",
+      "id": "d70d86514e067ba214a8f51eca04891476f950c87da2b89a6ba7e21cb9df63b7",
+      "createdDate": "2026-12-10T10:34:58Z",
+      "entity": "transactions",
+      "eventType": "updated",
+      "userId": "7af6e09f-07f3-4842-8b11-a63d86402999",
+      "dataRef": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/transactions",
+      "data": {
+        "connection": {
+          "id": "4801cd3d-2042-4e4e-b326-28130d5e3361",
+          "links": {
+            "self": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/connections/4801cd3d-2042-4e4e-b326-28130d5e3361"
+          },
+          "type": "connection"
+        },
+        "count": "554",
+        "links": {
+          "self": "https://au-api.basiq.io/users/7af6e09f-07f3-4842-8b11-a63d86402999/transactions?filter=connection.id.eq('4801cd3d-2042-4e4e-b326-28130d5e3361')"
+        },
+        "type": "transactions"
+      },
+      "links": {
+        "self": "https://au-api.basiq.io/events/d70d86514e067ba214a8f51eca04891476f950c87da2b89a6ba7e21cb9df63b7"
+      }
+    },
+```
+## Events Types
+Returns a list of event types.
 ## Transactions
 ```js
 - ✅ always present
