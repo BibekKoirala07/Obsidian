@@ -1270,3 +1270,19 @@ So for 50 customers who each connect a bank, production would be 50 users × $0.
     }
   }
 ```
+
+The Basiq sandbox ==lets you simulate Consumer Data Right (CDR) Open Banking connections, consent flows, and API calls without using real consumer financial data==, which you can explore further on the [Basiq API Frequently Asked Questions](https://api.basiq.io/docs/frequently-asked-questions). [[1](https://api.basiq.io/docs/frequently-asked-questions)]
+
+Key Details for Testing CDR Connections in Basiq
+
+- **Simulated Data & Flows:** Test user interactions, API calls, and response scenarios (such as transaction history, pending/posted items, and permitted financial fields) using mock/test bank flows rather than live data. [[1](https://apps.odoo.com/apps/modules/18.0/cr_basiq_bank_statement_sync), [2](https://api.basiq.io/docs/frequently-asked-questions)]
+
+- **Consent & Access Models:** Open Banking under CDR relies on consumer authorisation through a consent portal and supports access arrangements like Principal Representative Model (PRM), Sponsor Affiliate (SA), Outsourced Service Provider (OSP), and Trusted Advisor (TA). [[1](https://www.basiq.io/guides/basiq-enabling-open-banking.pdf), [2](https://api.basiq.io/docs/frequently-asked-questions), [3](https://apps.odoo.com/apps/modules/18.0/cr_basiq_bank_statement_sync)]
+
+- **Business Accounts via CDR:** Sharing accounts owned by business entities (sole traders, partnerships, companies, trusts) is opt-in under CDR and requires online banking enablement plus authority granted by controlling parties/directors to select the business profile during the bank's data-sharing flow. [[1](https://api.basiq.io/docs/connecting-business-accounts-via-cdr)]
+
+- **Connection Limits & Behaviour:** Per the platform guide, data retrieval can be done up to 20 times per day per consumer, and multi-account linking/reauthorisation on an already-connected institution matters because CDR rules only allow one active CDR connection per institution. [[1](https://reconcile-help.zoneandco.com/hc/en-us/articles/59238168970267-Release-5-31-2), [2](https://www.basiq.io/guides/basiq-enabling-open-banking.pdf)]
+
+Review the [Basiq Open Banking Guide](https://www.basiq.io/guides/basiq-enabling-open-banking.pdf) for CDR access models and connection limits, and check the [Basiq Business CDR Connection Guide](https://api.basiq.io/docs/connecting-business-accounts-via-cdr) for business entity authorisation steps. [[1](https://www.basiq.io/guides/basiq-enabling-open-banking.pdf), [2](https://api.basiq.io/docs/connecting-business-accounts-via-cdr)]
+
+If you tell me **what you are trying to set up or debug** (such as consent UI flow, test bank login/persona details, business account sharing, or a specific API error), I can give you targeted steps for that scenario.
