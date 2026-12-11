@@ -446,3 +446,100 @@ Your "just passing institution Id" is ambiguous to me. Two options:
 - A (recommended, full undo): remove all 4 bits. startBasiqLink goes back to action=manage only. Cleanest if institutionId is useless here.
 - B (keep passthrough only): keep field + URL set, drop the guard + i18n key. i.e. "just pass institutionId" whenever provided, let Basiq ignore if unsupported.
 Which do you want — A (remove entirely) or B (pass through, no guard)? And do you actually need per-bank disconnect to land on that bank? If so, the real fix is exposing connectionId for manage (or a real disconnect mutation via Basiq DELETE /connections/{id}), not institutionId.
+
+
+Here is what those two responses represent purely in terms of **`expiryDate`** and why the first list has `size: 1`:
+
+  
+
+### 1. Why the First List (`GET /users/{id}/consents`) Is Always 1 Active Item
+
+- **One active Collection Consent per user:** A Basiq user can only have **one** active app-level consent (`status: "active"`) at a time—it represents their single agreement to your app's Consent Policy (`policies/3addbfdd-...`).
+    
+- **When** **`size`** **can exceed 1:** `GET /users/{id}/consents` returns **historical** consents too (`status: "revoked"` or `"expired"`). So if a user consented in January, revoked it in March, and consented again in December, `data` contains multiple historical records—**but at most one will have** **`status: "active"`**.
+    
+- **What its** **`expiryDate`** **(****`2026-12-22T10:02:31Z`****) means:** That is the master deadline for your app to hold/collect _any_ data for this user. Once `2026-12-22T10:02:31Z` passes, **every** connection under that user stops working, regardless of individual bank expiry dates.
+    
+
+---
+
+### 2. What `expiryDate` Means in the Second List (`GET /users/{id}/connections`)
+
+A user can link **multiple banks**, so `data` holds one item per bank connection, and each item's `expiryDate` depends strictly on its `method`:
+
+|**Connection Item**|**`method`**|**`expiryDate` Value**|**What It Means**|
+|---|---|---|---|
+|**`4801cd3d-...`** **(****`AU00002`****)**|`"web"`|`""` (empty string)|**No bank-level expiry.** Web-scraped connections do not use CDR tokens, so they stay valid indefinitely until the parent User Consent (`2026-12-22T10:02:31Z`) expires or the user changes their bank password.|
+|**`1a06b094-...`** **(****`AU00000`****)**|`"openbanking"`|`"2026-12-22T10:02:31Z"`|**Bank-level CDR expiry.** The bank's data-sharing authorisation expires at this exact timestamp (here, matching the parent consent's `2026-12-22T10:02:31Z` because both were approved in the same session, though another CDR bank connected later can have its own independent `expiryDate`).|
+
+### How Both `expiryDate` Fields Work Together in Your Code
+
+- **Master gate (****`consents`** **-> active item's** **`expiryDate`****):** Stored on `User.basiqConsentExpiresAt`. If `now >= User.basiqConsentExpiresAt`, **both** `AU00002` (`web`) and `AU00000` (`openbanking`) are invalid.
+    
+- **Per-bank gate (****`connections`** **-> each item's** **`expiryDate`****):** Stored on `BasiqConnection.consentExpiresAt` (`null` when `expiryDate === ""`). Only checked when `consentExpiresAt !== null` (`openbanking` connections).
+
+To see the exact difference between **`action=extend`** and **`action=reauthorise`** in your own setup, run a side-by-side before/after check against those two Basiq endpoints:
+
+  
+
+### 1. Capture Your Baseline First
+
+Call both endpoints (or log their JSON) before opening the Consent UI:
+
+  
+
+- **Basiq-level consent:** `GET /users/{basiqUserId}/consents` -> note `data[0].updated` and `data[0].expiryDate`.
+    
+- **Bank-level connections:** `GET /users/{basiqUserId}/connections` -> note `data[].expiryDate` and `data[].lastUsed` for your `openbanking` bank (`AU00000`).
+    
+
+---
+
+### 2. Test A: Run `action=extend`
+
+Open `https://consent.basiq.io/home?token={token}&action=extend` and complete the prompt, then check:
+
+  
+
+- **Webhook logs:** You will see **`consent.updated`**.
+    
+- **`GET /users/{basiqUserId}/consents`****:** `updated` and `expiryDate` move forward by your configured extension window.
+    
+- **`GET /users/{basiqUserId}/connections`****:** Neither `AU00000` (`openbanking`) nor `AU00002` (`web`) changes its `expiryDate`—because `extend` only extends Basiq-level user consent.
+    
+
+---
+
+### 3. Test B: Run `action=reauthorise&connectionId={AU00000_connectionId}`
+
+Open `https://consent.basiq.io/home?token={token}&action=reauthorise&connectionId={connId}` and complete the bank flow, then check:
+
+  
+
+- **Webhook logs:** You will see `consent.updated` (from Basiq's Consent UI saving the session) and—if the connection was `invalid` or pending—`connection.activated`.
+    
+- **`GET /users/{basiqUserId}/connections`****:** `AU00000`'s `expiryDate` and `lastUsed` update to the new bank-authorisation expiry.
+    
+- **`GET /users/{basiqUserId}/consents`****:** Compare `expiryDate` against your Step 1 baseline—if you didn't change the duration in the UI, `expiryDate` stays identical even though `updated` ticked forward.
+    
+
+---
+
+### 4. What Your Code Should Assert From Both Tests
+
+1. **`reconcileConsentWithBasiq(appUser)`** reads **only** `GET /users/{id}/consents` (`status === "active"`) to set `User.currentBasiqConnectionConsent` and `User.basiqConsentExpiresAt`.
+    
+2. **`syncConnectionsForUser(appUser)`** reads **only** `GET /users/{id}/connections` to set each bank's `status` and `BasiqConnection.consentExpiresAt` (`null` when `expiryDate === ""`).
+    
+3. **Never cross-copy dates:** Never write a connection's `expiryDate` onto `User.basiqConsentExpiresAt`, and never copy `User.basiqConsentExpiresAt` onto a `web` connection's `consentExpiresAt`.
+    
+
+For a visual walkthrough of how Basiq's Consent UI screens and durations behave across these flows, check out [Customise and configure your applications consent UI via the Basiq dashboard](https://www.youtube.com/watch?v=xLAV0i5GIII).
+
+  
+
+**Sources**
+
+1. [Consent Actions - Basiq API](https://api.basiq.io/docs/consent-actions)
+2. [Consent Parameters - Basiq API](https://api.basiq.io/docs/consent-parameters)
+3. [Customise and configure your applications consent UI via the Basiq](https://www.youtube.com/watch?v=xLAV0i5GIII)

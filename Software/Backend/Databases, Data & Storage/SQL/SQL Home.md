@@ -9,7 +9,7 @@
 ### [[Database Specific]]
 ### [[Mental Model of SQL]]
 ### [[Basic SQL]]
-### [[Transactions]]
+### [[Backend/Databases, Data & Storage/SQL/Transactions]]
 ### [[Normalization, De-normalization and Schema Design]]
 ### [[Indexing and Performance]]
 ### [[Fancy Operations in SQL]]
