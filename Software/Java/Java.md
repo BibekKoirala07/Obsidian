@@ -1,3 +1,331 @@
+## Learn
+JVM & Runtime
+
+- JDK vs JVM
+- Bytecode
+- Class loading
+- JIT basics
+- Platform independence
+
+Type System
+
+- Primitive vs reference
+- Wrapper classes
+- Autoboxing/unboxing
+- Numeric promotion
+- Type casting
+- Compile-time vs runtime types
+
+Object Behavior
+
+- `==` vs `.equals()`
+- `equals()` and `hashCode()`
+- String pool
+- Immutability
+- `Object` class
+
+Memory
+
+- Stack frames
+- Heap concept
+- Object references
+- Garbage collection
+- Reachability
+
+Language Behavior
+
+- Java is always pass-by-value
+- `static`
+- `final`
+- Access modifiers
+- Packages
+
+OOP Foundation
+
+- Reference type vs object type
+- Overloading vs overriding
+- `this`
+- `super`
+- Constructors
+- Initialization order
+- Inheritance
+
+Error Handling
+
+- Checked exceptions
+- Unchecked exceptions
+- `Error`
+- try/catch/finally
+- try-with-resources
+
+---
+My Recommended Learning Order for YOU
+
+Since you're preparing for interviews and already program in JavaScript/backend development:
+
+Phase 1 — Java Core Mental Model
+
+1. JVM, JDK, JRE
+2. Compilation and bytecode
+3. Memory model basics
+4. Primitive vs Reference
+5. Pass-by-value
+6. `==` vs `.equals()`
+7. String and String Pool
+8. Wrapper classes + autoboxing
+9. `static`, `final`
+10. Access modifiers and packages
+
+---
+
+Phase 2 — OOP Deeply
+
+Not beginner OOP.
+
+We're talking:
+
+- Inheritance internals
+- Polymorphism
+- Dynamic dispatch
+- Method hiding
+- Overloading resolution
+- Overriding rules
+- Covariant return types
+- Constructor chaining
+- Initialization order
+- Composition vs inheritance
+- Abstract classes
+- Interfaces
+- Default methods
+- SOLID principles
+- Object class
+
+---
+Phase 3 — Collections
+
+Then:
+
+```
+ArrayList
+LinkedList
+HashMap
+HashSet
+TreeMap
+TreeSet
+PriorityQueue
+Deque
+Concurrent Collections
+```
+
+But deeply understanding:
+
+```
+hashing
+buckets
+collisions
+resizing
+load factor
+equals/hashCode
+Comparable
+Comparator
+fail-fast
+fail-safe
+```
+
+---
+
+Phase 4 — Generics
+
+Then:
+
+```
+Type parameters
+Type erasure
+Bounded types
+Wildcards
+PECS
+Covariance
+Contravariance
+Invariance
+Heap pollution
+Raw types
+Generic methods
+Generic classes
+Bridge methods
+```
+
+This is where your interview preparation becomes significantly stronger.
+
+---
+
+Phase 5 — Exceptions
+
+Deep understanding:
+
+- Exception hierarchy
+- Checked vs unchecked
+- Exception propagation
+- `throws`
+- `throw`
+- try-with-resources
+- suppressed exceptions
+
+---
+Phase 6 — Multithreading
+
+Which you're already learning:
+
+```
+Thread lifecycle
+Runnable
+Thread
+sleep
+join
+interrupt
+Synchronization
+volatile
+Locks
+Executors
+Futures
+CompletableFuture
+JMM
+```
+## Autoboxing
+## Unboxing
+## Java Memory
+11. Java Memory — Don't Learn Fake Simplifications
+
+You'll often see:
+
+```
+Stack → primitives
+Heap → objects
+```
+
+This is useful for beginners but not fully accurate.
+
+The better mental model:
+
+Stack
+
+Each thread has its own stack.
+
+Method calls create stack frames.
+
+```
+public static void main(String[] args) {
+    methodA();
+}
+```
+
+```
+Thread Stack
+
+┌──────────────┐
+│ methodA()    │
+├──────────────┤
+│ main()       │
+└──────────────┘
+```
+
+Each method invocation has its own frame containing things like:
+
+- Local variables
+- Parameters
+- Intermediate execution state
+
+When method finishes:
+
+```
+Stack frame removed.
+```
+
+---
+
+Heap
+
+Objects generally live on the heap.
+
+```
+Person person = new Person();
+```
+
+Conceptually:
+
+```
+Stack
+
+person reference
+      │
+      ▼
+
+Heap
+
+Person Object
+```
+
+The heap is shared between threads.
+
+And garbage collection manages unreachable objects.
+## Generics
+## Garbage Collection
+ 12. Garbage Collection Does NOT Mean "Java Has No Memory Management"
+
+Java has automatic memory management.
+
+You don't manually do:
+
+```
+free(memory);
+```
+
+Instead, objects that become unreachable are eligible for garbage collection.
+
+Example:
+
+```
+Person person = new Person();
+```
+
+```
+person → Person Object
+```
+
+Then:
+
+```
+person = null;
+```
+
+If nothing else references the object:
+
+```
+Person Object
+(no reachable references)
+```
+
+It becomes:
+
+> Eligible for Garbage Collection.
+
+Important:
+
+Eligible ≠ Immediately Deleted
+
+The JVM decides when GC actually runs.
+
+You cannot depend on:
+
+```
+System.gc();
+```
+
+to immediately collect memory.
+
+It's a request/hint, not a guarantee.
+## Primitive type
+## Non Primitive
+
 Java needs to perform arithmetic on primitives.
 Objects are immutables. 
 Integer caching. 

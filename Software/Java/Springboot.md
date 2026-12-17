@@ -155,3 +155,113 @@ PriorityQueue, ArrayDeque
 One important thing: `Map` is part of the Collections Framework, but it does NOT implement the `Collection` interface.
 
 That's an important distinction.
+
+
+
+## **Spring Boot learning roadmap**
+
+1. **HTTP and REST API**
+    
+    - GET, POST, PUT, PATCH, DELETE
+        
+    - HTTP status codes
+        
+    - Request body, headers, query parameters
+        
+    - ResponseEntity
+        
+    - Idempotency
+        
+    
+2. **Spring Core**
+    
+    - IoC and Dependency Injection
+        
+    - ApplicationContext
+        
+    - Bean lifecycle
+        
+    - @Component, @Service, @Repository
+        
+    - Constructor injection
+        
+    - Bean scopes: Singleton, Prototype
+        
+    
+3. **Request processing**
+    
+    - DispatcherServlet
+        
+    - HandlerMapping
+        
+    - HandlerAdapter
+        
+    - Argument resolvers
+        
+    - Message converters
+        
+    - Jackson serialization/deserialization
+        
+    
+4. **Validation and exception handling**
+    
+    - @Valid
+        
+    - @NotNull, @NotBlank, @Size
+        
+    - BindingResult
+        
+    - @ExceptionHandler
+        
+    - @ControllerAdvice
+        
+    - Custom exceptions
+        
+    
+5. **Database and persistence**
+    
+    - JDBC
+        
+    - JPA
+        
+    - Hibernate
+        
+    - Entity relationships
+        
+    - Spring Data JPA
+        
+    - Transactions and @Transactional
+        
+    - Lazy vs eager loading
+        
+    
+6. **Spring Security**
+    
+    - Authentication vs authorization
+        
+    - SecurityFilterChain
+        
+    - Filters
+        
+    - JWT
+        
+    - Password encoding
+        
+    - Role-based access control
+        
+    
+7. **Production-level Spring Boot**
+    
+    - Configuration and profiles
+        
+    - Logging
+        
+    - Actuator
+        
+    - Unit and integration testing
+        
+    - Docker
+        
+    - Caching
+        
+    - Pagination
