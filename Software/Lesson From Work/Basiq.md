@@ -1056,7 +1056,7 @@ Returns a list of event types.
       ],
 ❓      "merchant": {
 ❓        "id": "ae4a051c-4791-11e8-8750-0a87c0279fe8", // identifier for the merchant
-❓        "businessName": "Garfish Manly",
+❓        "businessName": "Garfish Manly", // trimmed by banks. 
 ❓        "ABN": "90065628864", // not every merchant has one
 ❓        "logoMaster": "https://enrich-enrichmerchantslogobucket-x62p53eh5ld9.s3-ap-southeast-2.amazonaws.com/officeworks-master.png", // merchant main logo
 ❓        "logoThumb": "https://enrich-enrichmerchantslogobucket-x62p53eh5ld9.s3-ap-southeast-2.amazonaws.com/officeworks-thumb.png", // smaller logo image

@@ -116,7 +116,7 @@
     "store_url": "https://developerdemo6awyu6.retail.lightspeed.app",
     "account_status": "trialing",
     "account_type": "multi-outlet",
-    "name": "Developer Demo 6awyu6",
+    "name": "Developer Demo 6awyu6", // Unique name for retailer
     "version": "57908715196",
     "auto_detect_ls_vertical": null,
     "signup_industry_vertical": "Other",
@@ -182,6 +182,73 @@
     },
     "sso_enabled": false,
     "ecwid_onboarding_survey_state": null,
+    "restriction_state": null,
+    "restriction_state_reason": null
+  }
+}
+
+// from the real world done
+{
+  "data": {
+    "id": "02a1177e-2397-11f1-ecbf-ea1b2e92f23e",
+    "domain_prefix": "developerdemo6awyu6",
+    "store_url": "https://developerdemo6awyu6.retail.lightspeed.app",
+    "name": "Developer Demo 6awyu6",
+    "account_status": "trialing",
+    "account_type": "multi-outlet",
+    "version": "57749054001",
+    "market_code": "NZ",
+    "market_segment": "Other retail",
+    "signup_industry_vertical": "Other",
+    "country": "NZ",
+    "culture": "en-NZ",
+    "timezone": "Pacific/Auckland",
+    "tax_exclusive": false,
+    "default_tax_id": "06aabfee-7e38-11f1-f32a-ea1b2ea11e05",
+    "no_tax_group_id": "06aabfee-7e38-11f1-f32a-ea1b2e9f4132",
+    "discount_product_id": "06aabfee-7e38-11f1-f32a-ea1b307fd304",
+    "currency": {
+      "code": "NZD",
+      "symbol": "$",
+      "denomination": [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100]
+    },
+    "default_weight_unit": "KG",
+    "default_dimensions_unit": "CM",
+    "subscription": {
+      "state": "trialing",
+      "trial_expires_at": "2026-12-27T00:00:00+00:00"
+    },
+    "subscription_plan_version": 7,
+    "loyalty": {
+      "enabled": false,
+      "ratio": null,
+      "claim_url": null,
+      "send_welcome_email": false,
+      "signup_bonus": null,
+      "offer_signup_bonus": false
+    },
+    "gift_cards": { "enabled": false, "never_enabled": true },
+    "store_credit": true,
+    "has_web_register": true,
+    "sku_sequence": { "enabled": true, "value": 10000 },
+    "enabled_platform_apps": [],
+    "enabled_integrations": [],
+    "cross_location_fulfilment_enabled": true,
+    "enable_line_item_consolidation": true,
+    "create_customer_by_email_receipt": "1",
+    "on_account": { "default_limit": null },
+    "require_password_on_user_switch": "greater_privilege",
+    "sso_enabled": false,
+    "terms_and_conditions": {
+      "accepted": false,
+      "terms_version": 1,
+      "effective_date": "2018-05-16"
+    },
+    "embedded_barcode_option": "none",
+    "label_printer_format": "5x1",
+    "disable_onboarding_tour": false,
+    "created_at": "2026-11-27T04:29:49Z",
+    "activated_at": null,
     "restriction_state": null,
     "restriction_state_reason": null
   }
@@ -258,7 +325,7 @@
 }
 ```
 
-## Shopify Shop
+## Shopify Shop - We do get email and phone
 ```js
 {
   "memoryLog": {
