@@ -1,3 +1,25 @@
+## Tomcat Server
+Tomcat is the environment in which java code runs on. Tomcat just knows how to work with Servlets only. Spring MVC build its web framework on top of that Servlet infrastructure.
+
+Servlet is the java component that handles request and return response. 
+```java
+@WebServlet("/hello")
+public class HelloServlet extends HttpServlet {
+    @Override
+    protected void doGet(
+            HttpServletRequest request,
+            HttpServletResponse response
+    ) throws IOException {
+
+        response.getWriter().write("Hello World");
+    }
+}
+```
+This is happening in Spring boot but Spring MVC handles this for us. 
+
+We need to learn about Servlet Container also. 
+Servlet Container is the environment responsible for managing Servlets. Tomcat is such a server. 
+
 **Client (Browser / Postman)**
 
 Sends GET /hello

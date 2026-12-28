@@ -1,1 +1,6 @@
-{}
+{
+	"nodes":[
+		{"id":"000d08b7a958557e","x":-107,"y":-76,"width":250,"height":60,"type":"text","text":""}
+	],
+	"edges":[]
+}

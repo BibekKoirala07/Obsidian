@@ -1,0 +1,1 @@
+**==**magnesium, tryptophan, vitamin B6, melatonin, and potassium**==** (alongside calcium, vitamin D, omega-3s, and zinc)
