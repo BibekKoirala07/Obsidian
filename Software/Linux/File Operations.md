@@ -1,4 +1,4 @@
-Linux treats everything as file. just like in UNIX-like operating systems. 
+
 ## File system
 #### Introduction to File systems
 In Linux and other UNIX-like systems, everything is treated like a file — from text documents to hardware devices like keyboards, printers, and even your system memory. This design makes things surprisingly simple: once you know how to read and write a file, you already know how to interact with many parts of the system!
