@@ -33,17 +33,17 @@
 
 🔹 Learn how to manage Linux system basics:
 
-|Topic|Command(s)|
-|---|---|
-|Package management (Ubuntu)|`apt update`, `apt install`, `apt remove`|
-|System info|`uname -a`, `uptime`, `free -h`, `top`, `htop`|
-|Create user|`adduser username`|
-|Switch user|`su username`, `sudo -i`|
-|Grant sudo access|`usermod -aG sudo username`|
-|SSH|`ssh user@host`, `scp file user@host:~/`|
-|Generate SSH key|`ssh-keygen -t ed25519`|
-|Start service|`systemctl start nginx`|
-|Enable on boot|`systemctl enable nginx`|
+| Topic                       | Command(s)                                     |
+| --------------------------- | ---------------------------------------------- |
+| Package management (Ubuntu) | `apt update`, `apt install`, `apt remove`      |
+| System info                 | `uname -a`, `uptime`, `free -h`, `top`, `htop` |
+| Create user                 | `adduser username`                             |
+| Switch user                 | `su username`, `sudo -i`                       |
+| Grant sudo access           | `usermod -aG sudo username`                    |
+| SSH                         | `ssh user@host`, `scp file user@host:~/`       |
+| Generate SSH key            | `ssh-keygen -t ed25519`                        |
+| Start service               | `systemctl start nginx`                        |
+| Enable on boot              | `systemctl enable nginx`                       |
 
 🔁 Practice:
 
